@@ -35,8 +35,7 @@ static size_t cache_hash(size_t key, size_t bucket_count)
 
 static CacheEntry *cache_find(CacheImpl *impl, size_t frame_index)
 {
-    CacheEntry *entry =
-        impl->buckets[cache_hash(frame_index, impl->bucket_count)];
+    CacheEntry *entry = impl->buckets[cache_hash(frame_index, impl->bucket_count)];
     while (entry != NULL) {
         if (entry->frame_index == frame_index)
             return entry;
@@ -124,6 +123,8 @@ static int cache_acquire(FrameSource *source, size_t frame_index,
 
     entry = cache_find(impl, frame_index);
     if (entry != NULL) {
+        if (entry->references == (size_t)-1)
+            return -2;
         entry->references++;
         lru_touch(impl, entry);
         impl->stats.hits++;
