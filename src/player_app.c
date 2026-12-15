@@ -2,13 +2,14 @@
 #include "playback.h"
 
 #include <SDL2/SDL.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 
 /*
  * Executa a janela do player usando uma fonte de frames e um controlador
- * preparados pela camada de composicao (main.c).
- * O frame adquirido e devolvido a fonte logo apos atualizar a textura SDL.
+ * preparados pela camada de composicao. O frame emprestado e liberado assim
+ * que seus planos sao copiados para a textura SDL.
  */
 int player_app_run(FrameSource *source, PlaybackController *playback)
 {
@@ -17,14 +18,20 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     SDL_Texture *texture = NULL;
     const uint8_t *frame = NULL;
     size_t current_frame = SIZE_MAX;
+    size_t expected_size = 0;
     size_t y_size;
     uint32_t previous_ticks;
     int running = 1;
     int result = -1;
 
-    if (source == NULL || playback == NULL || source->width == 0 ||
-        source->height == 0 || source->frame_size == 0 ||
+    if (source == NULL || playback == NULL || source->ops == NULL ||
+        source->width == 0 || source->height == 0 ||
+        source->width > INT_MAX || source->height > INT_MAX ||
         source->frame_count == 0 ||
+        source->frame_count == FRAME_SOURCE_UNKNOWN_COUNT ||
+        frame_source_yuv420p_size(source->width, source->height,
+                                  &expected_size) != 0 ||
+        source->frame_size != expected_size ||
         playback->frame_count != source->frame_count)
         return -1;
 
@@ -47,7 +54,7 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     renderer = SDL_CreateRenderer(
         window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (renderer == NULL) {
-        /* O renderer por software permite executar em maquinas sem aceleracao. */
+        /* O renderer por software permite executar sem aceleracao de hardware. */
         renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
     }
     if (renderer == NULL) {
@@ -110,13 +117,20 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 goto cleanup;
             }
 
-            frame_source_release(source, frame);
+            if (frame_source_release(source, frame) != 0) {
+                frame = NULL;
+                fprintf(stderr, "Falha ao liberar o frame adquirido.\n");
+                goto cleanup;
+            }
             frame = NULL;
             current_frame = next_frame;
         }
 
-        SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, texture, NULL, NULL);
+        if (SDL_RenderClear(renderer) != 0 ||
+            SDL_RenderCopy(renderer, texture, NULL, NULL) != 0) {
+            fprintf(stderr, "Falha ao renderizar: %s\n", SDL_GetError());
+            goto cleanup;
+        }
         SDL_RenderPresent(renderer);
         SDL_Delay(1);
     }
