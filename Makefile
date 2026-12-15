@@ -19,7 +19,7 @@ endif
 
 .PHONY: all test debug clean player-demo
 
-all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS)
+all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS) $(BUILD_DIR)/player-mock-demo
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
