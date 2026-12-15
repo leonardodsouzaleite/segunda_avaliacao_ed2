@@ -32,7 +32,7 @@ static void testar_criacao_busca_persistencia_e_copia(void) {
     assert(tamanho_arquivo(raiz) == (long)sizeof(int));
     assert(!bmais_buscar(&arvore, 17, &item));
 
-    /* 500 chaves forçam divisões de folhas e nós internos. */
+    /* O conjunto inicial de chaves exercita divisões de folhas. */
     for (int chave = 0; chave < 500; ++chave) {
         preencher_item(&item, chave);
         assert(bmais_inserir(&arvore, item));
@@ -74,8 +74,8 @@ static void testar_criacao_busca_persistencia_e_copia(void) {
 
     assert(tamanho_arquivo(dados) % 104016L == 0);
     assert(tamanho_arquivo(raiz) == (long)sizeof(int));
-    printf("PASS: 750 insercoes, splits, buscas (primeira/intermediaria/ultima/inexistente), item=NULL, copia e persistencia.\\n");
-    printf("INFO: arquivo de nos = %ld bytes; arquivo raiz = %ld bytes.\\n",
+    printf("PASS: 750 insercoes, splits, buscas (primeira/intermediaria/ultima/inexistente), item=NULL, copia e persistencia.\n");
+    printf("INFO: arquivo de nos = %ld bytes; arquivo raiz = %ld bytes.\n",
            tamanho_arquivo(dados), tamanho_arquivo(raiz));
 }
 
