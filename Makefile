@@ -5,7 +5,6 @@ BPLUS_DIR = third_party/bplus
 BUILD_DIR = build
 SANITIZER_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer
 
-# Compila todos os modulos existentes, nao apenas o executavel smoke.
 SRC_FILES = $(wildcard src/*.c)
 SRC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRC_FILES))
 
@@ -14,12 +13,11 @@ TEST_BINS = $(BUILD_DIR)/test-bplus-s02 \
             $(BUILD_DIR)/test-cache-source \
             $(BUILD_DIR)/test-filters
 
-# B2 pode ser integrado sem quebrar o build anterior a sua chegada.
 ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
 endif
 
-.PHONY: all test debug clean
+.PHONY: all test debug clean player-demo
 
 all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS)
 
@@ -46,6 +44,11 @@ $(BUILD_DIR)/test-filters: tests/test_filters.c src/filters.c | $(BUILD_DIR)
 
 $(BUILD_DIR)/test-playback: tests/test_playback.c src/playback.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/playback.c $<
+
+$(BUILD_DIR)/player-mock-demo: tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(shell pkg-config --libs sdl2)
+
+player-demo: $(BUILD_DIR)/player-mock-demo
 
 test: $(TEST_BINS)
 	@set -e; \
