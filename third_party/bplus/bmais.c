@@ -498,8 +498,10 @@ bool bmais_inserir(BMais *a, tItem item)
         direita.itens[j] = temp[no.n + j];
 
     int direita_num = novo_no(a, &direita);
-    if (direita_num == NULO)
+    if (direita_num == NULO) {
+        caminho_liberar(&caminho);
         return false;
+    }
     no.proxima = direita_num;
     int raiz_anterior = a->raiz;
 
