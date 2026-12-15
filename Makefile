@@ -1,6 +1,7 @@
 CC = gcc
 CFLAGS = -std=c99 -Wall -Wextra -Werror -pedantic -g
-CPPFLAGS = -Iinclude -I$(BPLUS_DIR) $(shell pkg-config --cflags sdl2 2>/dev/null)
+CPPFLAGS = -Iinclude -I$(BPLUS_DIR)
+SDL_CPPFLAGS = $(shell pkg-config --cflags sdl2 2>/dev/null)
 BPLUS_DIR = third_party/bplus
 BUILD_DIR = build
 SANITIZER_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer
@@ -27,10 +28,13 @@ $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
 $(BUILD_DIR)/ed2-smoke: tools/build_smoke.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $<
+	$(CC) $(CFLAGS) -Iinclude -I$(BPLUS_DIR) -o $@ $<
 
 $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/player_app.o: src/player_app.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) $(SDL_CPPFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/test-bplus-s02: docs/bplus_spike_teste.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $<
