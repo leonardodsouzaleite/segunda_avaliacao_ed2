@@ -25,7 +25,7 @@ int main(void)
         return 1;
     }
 
-    puts("Player sintetico iniciado. Feche a janela para sair.");
+    puts("Controles: ESPACO = play/pause | SETAS = frame anterior/proximo | ESC = sair");
     result = player_app_run(source, &playback);
     frame_source_destroy(source);
     return result == 0 ? 0 : 1;
