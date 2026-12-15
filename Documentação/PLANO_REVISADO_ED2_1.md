@@ -133,11 +133,11 @@ Nada depende de reunião. Estado do trabalho vive em **Issues + Project board + 
 | ID | Prio | Tarefa | Entrega / critério de aceite | Depende |
 |---|---|---|---|---|
 | **S0.1** | 🔴 | Escrever e congelar os `.h`: `frame_source.h`, `playback.h`, `filters.h`, `enigma.h` | PR pequeno, **revisado pelos três**. É o passo mais importante do projeto. | — |
-| **S0.2** | 🔴 | **Spike da B+:** ler o código do professor e responder: tamanho do chunk? como abrir o `.dat`? assinatura da busca? a busca retorna cópia ou ponteiro? | Parágrafo em `docs/BPLUS_NOTES.md` | — |
+| **S0.2** | 🔴 | **Spike da B+:** ler o código do professor e responder: tamanho do chunk? como abrir o `.dat`? assinatura da busca? a busca retorna cópia ou ponteiro? | `docs/BPLUS_NOTES.md`: **concluída** — fontes preservados, respostas documentadas e compilação/testes funcionais sintéticos aprovados. Dados reais de produção não foram anexados e permanecem não validados. | — |
 | **S0.3** | 🔴 | Repo, `.gitignore`, Makefile (`wildcard src/*.c`, alvos `all`, `test`, `debug` com `-fsanitize=address,undefined`), `ci.yml`, `docs/LLM_BRIEF.md` | Repo compila "hello world" no CI | — |
 | **S0.4** | 🔴 | `mock_source.c`: `FrameSource` que gera padrões de cor YUV | Destrava B e C. Quem terminar o S0.1 primeiro faz. | S0.1 |
 
-> **Por que o S0.2 é crítico:** ele responde a maior incógnita do projeto (quantas buscas na B+ custa um frame). Se o chunk for pequeno, tempo real depende de cache e pré-carga. Se for grande, é tranquilo. O resultado decide se a tarefa A4 existe.
+> **Status atual da S0.2 (14/12/2026):** a auditoria do repositório está documentada em `docs/BPLUS_NOTES.md`, mas a tarefa técnica não pode ser concluída sem os fontes da B+ do professor. Não inferir tamanho de chunk, API de abertura/busca ou semântica do retorno.\n>\n> **Por que o S0.2 é crítico:** ele responde a maior incógnita do projeto (quantas buscas na B+ custa um frame). Se o chunk for pequeno, tempo real depende de cache e pré-carga. Se for grande, é tranquilo. O resultado decide se a tarefa A4 existe.
 
 ### Faixa A: Dados (B+ → frames)
 
