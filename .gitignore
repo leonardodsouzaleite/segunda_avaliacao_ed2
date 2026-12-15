@@ -1,0 +1,10 @@
+# Arquivos pesados e gerados localmente
+*.dat
+*.yuv
+
+# Binários e pastas de build
+build/
+*.o
+*.out
+*.exe
+*.app
