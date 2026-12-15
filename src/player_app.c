@@ -71,8 +71,41 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
         size_t next_frame;
 
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT)
+            if (event.type == SDL_QUIT) {
                 running = 0;
+            } else if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
+                int control_result = 0;
+                SDL_Keycode key = event.key.keysym.sym;
+
+                switch (key) {
+                case SDLK_ESCAPE:
+                    running = 0;
+                    break;
+                case SDLK_SPACE:
+                    control_result = pb_toggle(playback);
+                    break;
+                case SDLK_LEFT:
+                    control_result = pb_step(playback, -1);
+                    break;
+                case SDLK_RIGHT:
+                    control_result = pb_step(playback, 1);
+                    break;
+                default:
+                    break;
+                }
+
+                if (control_result != 0) {
+                    fprintf(stderr, "Falha ao processar controle do playback.\n");
+                    goto cleanup;
+                }
+
+                /*
+                 * Evita contar como tempo de reproducao o intervalo em que
+                 * a aplicacao aguardou o comando do usuario.
+                 */
+                if (key == SDLK_SPACE || key == SDLK_LEFT || key == SDLK_RIGHT)
+                    previous_ticks = SDL_GetTicks();
+            }
         }
         if (!running)
             break;
