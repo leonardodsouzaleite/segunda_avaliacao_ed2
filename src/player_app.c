@@ -73,18 +73,54 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     previous_ticks = SDL_GetTicks();
     while (running) {
         SDL_Event event;
-        uint32_t now = SDL_GetTicks();
-        uint32_t elapsed = now - previous_ticks;
+        uint32_t now;
+        uint32_t elapsed;
         size_t next_frame;
 
-        previous_ticks = now;
-
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT)
+            if (event.type == SDL_QUIT) {
                 running = 0;
+            } else if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
+                int control_result = 0;
+
+                switch (event.key.keysym.sym) {
+                case SDLK_ESCAPE:
+                    running = 0;
+                    break;
+                case SDLK_SPACE:
+                    control_result = pb_toggle(playback);
+                    break;
+                case SDLK_LEFT:
+                    control_result = pb_step(playback, -1);
+                    break;
+                case SDLK_RIGHT:
+                    control_result = pb_step(playback, 1);
+                    break;
+                default:
+                    break;
+                }
+
+                if (control_result != 0) {
+                    fprintf(stderr, "Falha ao processar controle do playback.\n");
+                    goto cleanup;
+                }
+
+                /*
+                 * Nao contabiliza como tempo de reproducao o intervalo em
+                 * que a aplicacao aguardou o evento de teclado.
+                 */
+                if (event.key.keysym.sym == SDLK_SPACE ||
+                    event.key.keysym.sym == SDLK_LEFT ||
+                    event.key.keysym.sym == SDLK_RIGHT)
+                    previous_ticks = SDL_GetTicks();
+            }
         }
         if (!running)
             break;
+
+        now = SDL_GetTicks();
+        elapsed = now - previous_ticks;
+        previous_ticks = now;
 
         if (pb_update(playback, elapsed) != 0 ||
             pb_get_frame_index(playback, &next_frame) != 0) {
