@@ -133,7 +133,7 @@ Nada depende de reunião. Estado do trabalho vive em **Issues + Project board + 
 | ID | Prio | Tarefa | Entrega / critério de aceite | Depende |
 |---|---|---|---|---|
 | **S0.1** | 🔴 | Escrever e congelar os `.h`: `frame_source.h`, `playback.h`, `filters.h`, `enigma.h` | PR pequeno, **revisado pelos três**. É o passo mais importante do projeto. | — |
-| **S0.2** | 🔴 | **Spike da B+:** ler o código do professor e responder: tamanho do chunk? como abrir o `.dat`? assinatura da busca? a busca retorna cópia ou ponteiro? | `docs/BPLUS_NOTES.md`: auditoria de disponibilidade concluída; análise do código e testes reais **bloqueados** até o código original da B+ ser disponibilizado. | — |
+| **S0.2** | 🔴 | **Spike da B+:** ler o código do professor e responder: tamanho do chunk? como abrir o `.dat`? assinatura da busca? a busca retorna cópia ou ponteiro? | `docs/BPLUS_NOTES.md`: **concluída** — fontes preservados, respostas documentadas e compilação/testes funcionais sintéticos aprovados. Dados reais de produção não foram anexados e permanecem não validados. | — |
 | **S0.3** | 🔴 | Repo, `.gitignore`, Makefile (`wildcard src/*.c`, alvos `all`, `test`, `debug` com `-fsanitize=address,undefined`), `ci.yml`, `docs/LLM_BRIEF.md` | Repo compila "hello world" no CI | — |
 | **S0.4** | 🔴 | `mock_source.c`: `FrameSource` que gera padrões de cor YUV | Destrava B e C. Quem terminar o S0.1 primeiro faz. | S0.1 |
 
