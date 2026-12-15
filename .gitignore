@@ -1,6 +1,9 @@
-# Arquivos pesados e gerados localmente
+# Dados locais e arquivos de vídeo (não versionar)
 *.dat
 *.yuv
+
+# Arquivo compactado original da biblioteca de terceiros (extrair em third_party/bplus/)
+bmais_c.zip
 
 # Binários e pastas de build
 build/
@@ -8,3 +11,8 @@ build/
 *.out
 *.exe
 *.app
+
+# Arquivos temporários de editores e sistemas
+.DS_Store
+*~
+*.swp
