@@ -1,8 +1,8 @@
 # S0.2 — Spike da árvore B+
 
-**Status: BLOQUEADA (aguardando o código original da B+).**
+**Status: AUDITORIA DE DISPONIBILIDADE CONCLUÍDA; SPIKE TÉCNICO BLOQUEADO (aguardando o código original da B+).**
 
-Este documento registra a auditoria realizada no repositório em 14/12/2026. A tarefa S0.2 exige ler o código do professor e responder quatro perguntas: tamanho do chunk, abertura do arquivo `.dat`, assinatura da busca e propriedade/forma do valor retornado.
+Este documento registra a auditoria realizada no repositório em 14/12/2026. A etapa de auditoria do repositório está concluída. A tarefa S0.2, porém, exige ler o código do professor e responder quatro perguntas: tamanho do chunk, abertura do arquivo `.dat`, assinatura da busca e propriedade/forma do valor retornado.
 
 Não foi possível responder essas perguntas sem inventar detalhes: o código-fonte da B+ e o arquivo compactado original não estão presentes na árvore Git inspecionada.
 
