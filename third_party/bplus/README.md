@@ -24,4 +24,21 @@ gcc -std=c99 -Wall -Wextra -pedantic -g \
 
 O exemplo chama `bmais_limpar()`, que trunca/reinicializa os arquivos de dados informados no próprio `main.c`. Execute-o somente em diretório temporário, nunca apontando para os dados reais do projeto.
 
-Os testes específicos da S0.2 estão em `docs/bplus_spike_teste.c`; instruções e conclusões estão em `docs/BPLUS_NOTES.md`.
+## Teste reproduzível da S0.2
+
+Execute a partir da raiz do repositório. Os arquivos de teste são criados no diretório temporário para não tocar nos dados do projeto.
+
+```sh
+mkdir -p /tmp/ed2-bplus-s02
+cd /tmp/ed2-bplus-s02
+gcc -std=c99 -Wall -Wextra -pedantic -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"$OLDPWD/third_party/bplus" -o bplus_spike_teste \
+  "$OLDPWD/third_party/bplus/bmais.c" \
+  "$OLDPWD/third_party/bplus/pilha.c" \
+  "$OLDPWD/docs/bplus_spike_teste.c"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./bplus_spike_teste
+```
+
+Consulte `docs/BPLUS_NOTES.md` para as respostas da S0.2, evidências, resultados e limitações.
