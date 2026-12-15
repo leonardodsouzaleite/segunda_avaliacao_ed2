@@ -32,6 +32,6 @@ rm -f build/sample_64x48_3frames.yuv build/sample_tree.dat \
 ./build/test_synthetic_pipeline build/sample_tree.dat build/sample_root.dat \
     build/sample_64x48_3frames.yuv build/sample_extracted.yuv
 
-printf '\\nArquivos sinteticos gerados em build/:\\n'
+printf '\nArquivos sinteticos gerados em build/:\n'
 ls -lh build/sample_64x48_3frames.yuv build/sample_tree.dat \
        build/sample_root.dat build/sample_extracted.yuv
