@@ -59,7 +59,7 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-cache-source"; \
 	"$(BUILD_DIR)/test-filters"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
-	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
+	CC="$(CC)" CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
 
 debug:
 	$(MAKE) clean
