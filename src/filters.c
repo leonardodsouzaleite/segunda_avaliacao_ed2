@@ -94,6 +94,7 @@ int filt_contrast_yuv420p(const uint8_t *src, uint8_t *dst,
         else if (value >= 255.0)
             dst[i] = 255U;
         else
+            /* Arredonda para o inteiro mais proximo, evitando truncamento tendencioso. */
             dst[i] = (uint8_t)lround(value);
     }
     memcpy(dst + y_size, src + y_size, frame_size - y_size);
