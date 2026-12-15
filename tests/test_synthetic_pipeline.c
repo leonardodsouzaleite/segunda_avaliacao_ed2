@@ -60,7 +60,7 @@ int main(int argc, char **argv)
     size_t index;
 
     if (argc != 5) {
-        fprintf(stderr, "Uso: %s <arvore.dat> <raiz.dat> <original.yuv> <extraido.yuv>\\n", argv[0]);
+        fprintf(stderr, "Uso: %s <arvore.dat> <raiz.dat> <original.yuv> <extraido.yuv>\n", argv[0]);
         return EXIT_FAILURE;
     }
     data_path = argv[1];
@@ -90,9 +90,9 @@ int main(int argc, char **argv)
     assert(source_hash == original_hash);
     frame_source_destroy(source);
 
-    printf("PASS: original, extracao A2 e leitura A1 sao identicos.\\n");
-    printf("FNV-1a 64-bit: %016" PRIx64 "\\n", original_hash);
-    printf("Frames: %u | Resolucao: %ux%u | Bytes totais: %zu\\n",
+    printf("PASS: original, extracao A2 e leitura A1 sao identicos.\n");
+    printf("FNV-1a 64-bit: %016" PRIx64 "\n", original_hash);
+    printf("Frames: %u | Resolucao: %ux%u | Bytes totais: %zu\n",
            TEST_FRAMES, TEST_WIDTH, TEST_HEIGHT, total_size);
     free(original);
     free(extracted);
