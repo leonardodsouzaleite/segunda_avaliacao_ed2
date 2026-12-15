@@ -1,6 +1,7 @@
 #include "bmais.h"
 #include "pilha.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #define NULO (-1)
@@ -20,7 +21,7 @@ typedef struct {
 /* A pilha guarda o caminho; o vetor guarda as nos ja lidas. */
 typedef struct {
     Pilha pilha;
-    tNo nos[PILHA_MAX];
+    tNo *nos;
 } Caminho;
 
 static long posicao(int numero)
@@ -58,9 +59,19 @@ static bool salvar_raiz(BMais *a)
         && fwrite(&a->raiz, sizeof a->raiz, 1, a->arquivo_raiz) == 1;
 }
 
-static void caminho_iniciar(Caminho *caminho)
+static bool caminho_iniciar(Caminho *caminho)
 {
+    caminho->nos = malloc(sizeof *caminho->nos * PILHA_MAX);
+    if (!caminho->nos)
+        return false;
     pilha_iniciar(&caminho->pilha);
+    return true;
+}
+
+static void caminho_liberar(Caminho *caminho)
+{
+    free(caminho->nos);
+    caminho->nos = NULL;
 }
 
 static bool caminho_empilhar(Caminho *caminho, int pos,
@@ -87,7 +98,8 @@ static int procurar_folha(BMais *a, int chave,
                           Caminho *caminho, tNo *no)
 {
     int posAtual = a->raiz;
-    caminho_iniciar(caminho);
+    if (!caminho_iniciar(caminho))
+        return NULO;
 
     while (ler_no(a, posAtual, no)) {
         if (no->eh_folha)
@@ -447,15 +459,19 @@ bool bmais_inserir(BMais *a, tItem item)
     Caminho caminho;
     tNo no;
     int folha_num = procurar_folha(a, item.chave, &caminho, &no);
-    if (folha_num == NULO)
+    if (folha_num == NULO) {
+        caminho_liberar(&caminho);
         return false;
+    }
 
     int teto = 0;
     while (teto < no.n && no.itens[teto].chave < item.chave)
         teto++;
     if (teto < no.n && no.itens[teto].chave == item.chave) {
         no.itens[teto] = item;
-        return salvar_no(a, folha_num, &no);
+        bool sucesso = salvar_no(a, folha_num, &no);
+        caminho_liberar(&caminho);
+        return sucesso;
     }
 
     if (no.n < BMAIS_MAX) {
@@ -463,7 +479,9 @@ bool bmais_inserir(BMais *a, tItem item)
             no.itens[j] = no.itens[j - 1];
         no.itens[teto] = item;
         no.n++;
-        return salvar_no(a, folha_num, &no);
+        bool sucesso = salvar_no(a, folha_num, &no);
+        caminho_liberar(&caminho);
+        return sucesso;
     }
 
     tItem temp[BMAIS_MAX + 1];
@@ -485,11 +503,13 @@ bool bmais_inserir(BMais *a, tItem item)
     no.proxima = direita_num;
     int raiz_anterior = a->raiz;
 
-    if (!salvar_no(a, folha_num, &no)
-        || !inserir_nos_pais(a, &caminho, folha_num,
-                             direita.itens[0].chave, direita_num))
-        return false;
-    return a->raiz == raiz_anterior || salvar_raiz(a);
+    bool sucesso = salvar_no(a, folha_num, &no)
+        && inserir_nos_pais(a, &caminho, folha_num,
+                            direita.itens[0].chave, direita_num);
+    if (sucesso)
+        sucesso = a->raiz == raiz_anterior || salvar_raiz(a);
+    caminho_liberar(&caminho);
+    return sucesso;
 }
 
 bool bmais_remover(BMais *a, int chave)
@@ -497,14 +517,18 @@ bool bmais_remover(BMais *a, int chave)
     Caminho caminho;
     tNo eh_folha;
     int folha_num = procurar_folha(a, chave, &caminho, &eh_folha);
-    if (folha_num == NULO)
+    if (folha_num == NULO) {
+        caminho_liberar(&caminho);
         return false;
+    }
 
     int teto = 0;
     while (teto < eh_folha.n && eh_folha.itens[teto].chave < chave)
         teto++;
-    if (teto == eh_folha.n || eh_folha.itens[teto].chave != chave)
+    if (teto == eh_folha.n || eh_folha.itens[teto].chave != chave) {
+        caminho_liberar(&caminho);
         return false;
+    }
 
     bool menor_mudou = teto == 0;
     for (int j = teto; j < eh_folha.n - 1; j++)
@@ -512,7 +536,10 @@ bool bmais_remover(BMais *a, int chave)
     eh_folha.n--;
 
     int raiz_anterior = a->raiz;
-    if (!corrigir_folha(a, &caminho, folha_num, eh_folha, menor_mudou))
-        return false;
-    return a->raiz == raiz_anterior || salvar_raiz(a);
+    bool sucesso = corrigir_folha(a, &caminho, folha_num,
+                                  eh_folha, menor_mudou);
+    if (sucesso)
+        sucesso = a->raiz == raiz_anterior || salvar_raiz(a);
+    caminho_liberar(&caminho);
+    return sucesso;
 }
