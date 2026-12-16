@@ -17,9 +17,10 @@ ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
 endif
 
-.PHONY: all test debug clean player-demo
+.PHONY: all test debug clean player-demo player-bplus-demo
 
-all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS) $(BUILD_DIR)/player-mock-demo
+all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS) $(BUILD_DIR)/player-mock-demo \
+	$(BUILD_DIR)/player-bplus-demo
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -49,6 +50,8 @@ $(BUILD_DIR)/player-mock-demo: tools/player_mock_demo.c $(BUILD_DIR)/player_app.
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(BUILD_DIR)/filters.o $(shell pkg-config --libs sdl2) -lm
 
 player-demo: $(BUILD_DIR)/player-mock-demo
+
+player-bplus-demo: $(BUILD_DIR)/player-bplus-demo
 
 test: $(TEST_BINS)
 	@set -e; \

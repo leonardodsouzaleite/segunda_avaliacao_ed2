@@ -8,6 +8,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+int hud_draw(SDL_Renderer *renderer,
+             const PlaybackController *playback,
+             int window_width,
+             int window_height);
+
 int player_app_run(FrameSource *source, PlaybackController *playback)
 {
     enum {
@@ -231,6 +236,16 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
             SDL_RenderCopy(renderer, texture, NULL, NULL) != 0) {
             fprintf(stderr, "Falha ao renderizar: %s\n", SDL_GetError());
             goto cleanup;
+        }
+        {
+            int window_width;
+            int window_height;
+
+            SDL_GetWindowSize(window, &window_width, &window_height);
+            if (hud_draw(renderer, playback, window_width, window_height) != 0) {
+                fprintf(stderr, "Falha ao desenhar o HUD: %s\n", SDL_GetError());
+                goto cleanup;
+            }
         }
         SDL_RenderPresent(renderer);
         SDL_Delay(1);
