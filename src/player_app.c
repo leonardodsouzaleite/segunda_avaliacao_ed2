@@ -95,6 +95,44 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 case SDLK_RIGHT:
                     control_result = pb_step(playback, 1);
                     break;
+                case SDLK_r:
+                    control_result = pb_set_reverse(playback, !playback->reverse);
+                    break;
+                case SDLK_PLUS:
+                case SDLK_EQUALS:
+                case SDLK_KP_PLUS:
+                    switch (playback->fps) {
+                    case 15U:
+                        control_result = pb_set_fps(playback, 30U);
+                        break;
+                    case 30U:
+                        control_result = pb_set_fps(playback, 60U);
+                        break;
+                    case 60U:
+                        control_result = pb_set_fps(playback, 15U);
+                        break;
+                    default:
+                        control_result = -1;
+                        break;
+                    }
+                    break;
+                case SDLK_MINUS:
+                case SDLK_KP_MINUS:
+                    switch (playback->fps) {
+                    case 15U:
+                        control_result = pb_set_fps(playback, 60U);
+                        break;
+                    case 30U:
+                        control_result = pb_set_fps(playback, 15U);
+                        break;
+                    case 60U:
+                        control_result = pb_set_fps(playback, 30U);
+                        break;
+                    default:
+                        control_result = -1;
+                        break;
+                    }
+                    break;
                 default:
                     break;
                 }
@@ -108,7 +146,10 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                  * Evita contar como tempo de reproducao o intervalo em que
                  * a aplicacao aguardou o comando do usuario.
                  */
-                if (key == SDLK_SPACE || key == SDLK_LEFT || key == SDLK_RIGHT)
+                if (key == SDLK_SPACE || key == SDLK_LEFT || key == SDLK_RIGHT ||
+                    key == SDLK_r || key == SDLK_PLUS || key == SDLK_EQUALS ||
+                    key == SDLK_KP_PLUS || key == SDLK_MINUS ||
+                    key == SDLK_KP_MINUS)
                     previous_ticks = SDL_GetTicks();
             }
         }
