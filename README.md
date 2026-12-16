@@ -37,3 +37,16 @@ sessões com LLMs está em `docs/LLM_BRIEF.md`.
 
 Os alvos completos de compilação e teste serão definidos na tarefa S0.3,
 quando os contratos e as primeiras implementações estiverem disponíveis.
+
+## Demos do player SDL2
+
+`make player-demo` compila o demo com a fonte mock. Para abrir frames de uma
+árvore B+ existente, use `make player-bplus-demo` e execute:
+
+```sh
+./build/player-bplus-demo <dados.dat> <raiz.dat> <largura> <altura> <frames>
+```
+
+As dimensões precisam ser pares para YUV420p. O pipeline sintético cria uma
+árvore de teste 64x48 com 3 frames em `build/`; os arquivos podem ser recriados
+com `bash tests/run_data_pipeline.sh`.
