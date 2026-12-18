@@ -1,4 +1,5 @@
 #include "bplus_source.h"
+#include "cache_source.h"
 #include "playback.h"
 
 #include <errno.h>
@@ -6,6 +7,8 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+#define PLAYER_CACHE_CAPACITY 12U
 
 int player_app_run(FrameSource *source, PlaybackController *playback);
 
@@ -90,12 +93,24 @@ int main(int argc, char **argv)
         goto cleanup;
     }
 
+    {
+        FrameSource *cached_source = cache_source_create(
+            source, PLAYER_CACHE_CAPACITY);
+        if (cached_source == NULL) {
+            fprintf(stderr, "Erro: nao foi possivel inicializar o cache.\\n");
+            goto cleanup;
+        }
+        source = cached_source;
+    }
+
     if (pb_init(&playback, frame_count, PB_DEFAULT_FPS) != 0) {
         fprintf(stderr, "Erro: nao foi possivel inicializar o playback.\n");
         goto cleanup;
     }
 
-    puts("Controles: ESPACO = play/pause | SETAS = frame anterior/proximo | ESC = sair");
+    puts("Controles: ESPACO = play/pause | SETAS = navegar | R = reverso | "
+         "+/- = FPS | 1/2/3 = filtros | 0 = original | I = diagnostico | "
+         "clique nos icones para controlar");
     result = player_app_run(source, &playback) == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 
 cleanup:
