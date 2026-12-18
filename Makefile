@@ -8,6 +8,8 @@ SANITIZER_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer
 WIDTH ?= 64
 HEIGHT ?= 48
 FRAMES ?= 3
+DATA ?= dados_reais/arquivo.dat
+ROOT ?= dados_reais/raizABM.dat
 
 SRC_FILES = $(wildcard src/*.c)
 SRC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRC_FILES))
@@ -22,10 +24,10 @@ ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
 endif
 
-.PHONY: all test test-video debug clean player-demo player-bplus-demo
+.PHONY: all test test-video video-info debug clean player-demo player-bplus-demo
 
 all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS) $(BUILD_DIR)/player-mock-demo \
-	$(BUILD_DIR)/player-bplus-demo
+	$(BUILD_DIR)/player-bplus-demo $(BUILD_DIR)/video-info
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -35,6 +37,9 @@ $(BUILD_DIR)/ed2-smoke: tools/build_smoke.c | $(BUILD_DIR)
 
 $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/video-info: tools/video_info.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/video_info.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c
 
 $(BUILD_DIR)/test-bplus-s02: docs/bplus_spike_teste.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $<
@@ -63,6 +68,9 @@ $(BUILD_DIR)/player-bplus-demo: tools/player_bplus_demo.c $(BUILD_DIR)/player_ap
 player-demo: $(BUILD_DIR)/player-mock-demo
 
 player-bplus-demo: $(BUILD_DIR)/player-bplus-demo
+
+video-info: $(BUILD_DIR)/video-info
+	./$(BUILD_DIR)/video-info "$(DATA)" "$(ROOT)" "$(WIDTH)" "$(HEIGHT)"
 
 test: $(TEST_BINS)
 	@set -e; \
