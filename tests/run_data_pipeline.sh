@@ -21,9 +21,17 @@ done
 
 SAMPLE_PREFIX="build/sample_"$TEST_WIDTH"x"$TEST_HEIGHT"_"$TEST_FRAMES"frames"
 YUV_PATH="$SAMPLE_PREFIX.yuv"
-TREE_PATH="$SAMPLE_PREFIX"_tree.dat
-ROOT_PATH="$SAMPLE_PREFIX"_root.dat
-EXTRACTED_PATH="$SAMPLE_PREFIX"_extracted.yuv
+
+# Mantem os nomes historicos do conjunto padrao para nao quebrar comandos existentes.
+if [[ "$TEST_WIDTH" == "64" && "$TEST_HEIGHT" == "48" && "$TEST_FRAMES" == "3" ]]; then
+    TREE_PATH="build/sample_tree.dat"
+    ROOT_PATH="build/sample_root.dat"
+    EXTRACTED_PATH="build/sample_extracted.yuv"
+else
+    TREE_PATH="$SAMPLE_PREFIX"_tree.dat
+    ROOT_PATH="$SAMPLE_PREFIX"_root.dat
+    EXTRACTED_PATH="$SAMPLE_PREFIX"_extracted.yuv
+fi
 
 $CC $CFLAGS -Iinclude -Ithird_party/bplus \
     src/mock_source.c third_party/bplus/bmais.c third_party/bplus/pilha.c \
