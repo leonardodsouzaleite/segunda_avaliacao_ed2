@@ -50,3 +50,34 @@ quando os contratos e as primeiras implementações estiverem disponíveis.
 As dimensões precisam ser pares para YUV420p. O pipeline sintético cria uma
 árvore de teste 64x48 com 3 frames em `build/`; os arquivos podem ser recriados
 com `bash tests/run_data_pipeline.sh`.
+
+
+## Player com cache e controles visuais (I3)
+
+O demo baseado na B+ envolve a fonte de dados com `cache_source` antes de iniciar o player. A capacidade inicial e de 12 frames:
+
+```sh
+make player-bplus-demo
+./build/player-bplus-demo <dados.dat> <raiz.dat> <largura> <altura> <frames>
+```
+
+A memoria ocupada pelo cache depende da resolucao. Em 4K YUV420p, cada frame tem 12.441.600 bytes; 12 frames representam cerca de 142,4 MiB, sem contar estruturas auxiliares e o restante do programa.
+
+### Controles
+
+| Acao | Teclado | Mouse |
+|---|---|---|
+| Frame anterior / proximo | Setas esquerda/direita | Botoes de navegacao |
+| Play / pause | Espaco | Botao central |
+| Reproducao reversa | R | Botao de reverso |
+| Diminuir / aumentar FPS | - / + | Botoes - / + |
+| Original / P&B / negativo / contraste | 0 / 1 / 2 / 3 | Botoes de filtro |
+| Estatisticas do cache | I | Botao de diagnostico |
+| Buscar um frame | — | Clique na barra de progresso |
+| Sair | Esc | Fechar a janela |
+
+Os icones sao desenhados com primitivas da SDL2 em `src/hud.c`; nao ha dependencia de biblioteca externa de icones. O tratamento dos cliques tambem fica nesse modulo, enquanto `src/player_app.c` encaminha os eventos de teclado e mouse.
+
+As estatisticas do cache ficam ocultas inicialmente. Use `I` ou o botao de diagnostico para abrir o painel com hits, misses, evictions, entradas, capacidade e taxa de hits.
+
+Para detalhes da arquitetura, do algoritmo Hash + LRU, dos controles e dos limites da validacao, consulte [docs/I3_IMPLEMENTACAO.md](docs/I3_IMPLEMENTACAO.md).
