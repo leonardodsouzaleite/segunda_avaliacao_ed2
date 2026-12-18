@@ -50,11 +50,11 @@ $(BUILD_DIR)/test-hud-controls: tests/test_hud_controls.c src/hud.c src/playback
 $(BUILD_DIR)/test-playback: tests/test_playback.c src/playback.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/playback.c $<
 
-$(BUILD_DIR)/player-mock-demo: tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(shell pkg-config --libs sdl2) -lm
+$(BUILD_DIR)/player-mock-demo: tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(shell pkg-config --libs sdl2) -lm
 
-$(BUILD_DIR)/player-bplus-demo: tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $(shell pkg-config --libs sdl2) -lm
+$(BUILD_DIR)/player-bplus-demo: tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $(shell pkg-config --libs sdl2) -lm
 
 player-demo: $(BUILD_DIR)/player-mock-demo
 
