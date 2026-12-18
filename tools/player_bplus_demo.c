@@ -97,7 +97,7 @@ int main(int argc, char **argv)
         FrameSource *cached_source = cache_source_create(
             source, PLAYER_CACHE_CAPACITY);
         if (cached_source == NULL) {
-            fprintf(stderr, "Erro: nao foi possivel inicializar o cache.\\n");
+            fprintf(stderr, "Erro: nao foi possivel inicializar o cache.\n");
             goto cleanup;
         }
         source = cached_source;
