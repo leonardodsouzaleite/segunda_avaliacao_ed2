@@ -83,10 +83,8 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-hud-controls"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
 	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
-	@output=$("./$(BUILD_DIR)/video-info" "$(BUILD_DIR)/sample_tree.dat" "$(BUILD_DIR)/sample_root.dat" 64 48); \
-		printf '%s\n' "$output"; \
-		printf '%s\n' "$output" | grep -q '^Quantidade de frames: 3$'
-
+	@./$(BUILD_DIR)/video-info "$(BUILD_DIR)/sample_tree.dat" "$(BUILD_DIR)/sample_root.dat" 64 48 | \
+		grep -q '^Quantidade de frames: 3$$' && echo "PASS: video-info identificou 3 frames."
 test-video:
 	TEST_WIDTH="$(WIDTH)" TEST_HEIGHT="$(HEIGHT)" TEST_FRAMES="$(FRAMES)" \
 		bash tests/run_data_pipeline.sh
