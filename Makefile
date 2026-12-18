@@ -5,6 +5,10 @@ BPLUS_DIR = third_party/bplus
 BUILD_DIR = build
 SANITIZER_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer
 
+WIDTH ?= 64
+HEIGHT ?= 48
+FRAMES ?= 3
+
 SRC_FILES = $(wildcard src/*.c)
 SRC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRC_FILES))
 
@@ -18,7 +22,7 @@ ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
 endif
 
-.PHONY: all test debug clean player-demo player-bplus-demo
+.PHONY: all test test-video debug clean player-demo player-bplus-demo
 
 all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS) $(BUILD_DIR)/player-mock-demo \
 	$(BUILD_DIR)/player-bplus-demo
@@ -70,6 +74,10 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-hud-controls"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
 	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
+
+test-video:
+	TEST_WIDTH="$(WIDTH)" TEST_HEIGHT="$(HEIGHT)" TEST_FRAMES="$(FRAMES)" \
+		bash tests/run_data_pipeline.sh
 
 debug:
 	$(MAKE) clean
