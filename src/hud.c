@@ -173,7 +173,7 @@ static int hud_line(SDL_Renderer *renderer, int x1, int y1, int x2, int y2)
 }
 
 static int hud_draw_icon(SDL_Renderer *renderer, int button,
-                         const SDL_Rect *rect)
+                         const SDL_Rect *rect, int active)
 {
     int cx = rect->x + rect->w / 2;
     int cy = rect->y + rect->h / 2;
@@ -189,9 +189,16 @@ static int hud_draw_icon(SDL_Renderer *renderer, int button,
             hud_line(renderer,cx-2,cy,cx+radius,cy+radius)) return -1;
         break;
     case HUD_BUTTON_PLAY:
-        if (hud_line(renderer,cx-radius,cy-radius,cx+radius,cy) ||
-            hud_line(renderer,cx+radius,cy,cx-radius,cy+radius) ||
-            hud_line(renderer,cx-radius,cy+radius,cx-radius,cy-radius)) return -1;
+        if (active) {
+            SDL_Rect left_bar = {cx - radius / 2 - 3, cy - radius, 3, radius * 2};
+            SDL_Rect right_bar = {cx + 2, cy - radius, 3, radius * 2};
+            if (SDL_RenderFillRect(renderer, &left_bar) != 0 ||
+                SDL_RenderFillRect(renderer, &right_bar) != 0) return -1;
+        } else if (hud_line(renderer,cx-radius,cy-radius,cx+radius,cy) ||
+                   hud_line(renderer,cx+radius,cy,cx-radius,cy+radius) ||
+                   hud_line(renderer,cx-radius,cy+radius,cx-radius,cy-radius)) {
+            return -1;
+        }
         break;
     case HUD_BUTTON_NEXT:
         if (hud_line(renderer,cx+radius+3,cy-radius,cx+radius+3,cy+radius) ||
@@ -262,7 +269,7 @@ static int hud_draw_button(SDL_Renderer *renderer, int button,
                       active ? 190U : 88U,active ? 245U : 108U) != 0 ||
         SDL_RenderDrawRect(renderer,&background) != 0)
         return -1;
-    return hud_draw_icon(renderer,button,rect);
+    return hud_draw_icon(renderer,button,rect,active);
 }
 
 static int hud_draw_stats(SDL_Renderer *renderer, int width,
