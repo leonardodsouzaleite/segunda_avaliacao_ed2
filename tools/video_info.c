@@ -49,7 +49,6 @@ static int count_video_frames(BMais *tree, size_t frame_size,
     int high = INT_MAX;
     size_t blocks_per_frame;
     size_t blocks;
-    size_t last_offset;
     size_t expected_last;
     tItem last_item;
 
@@ -74,7 +73,6 @@ static int count_video_frames(BMais *tree, size_t frame_size,
     if (blocks % blocks_per_frame != 0U)
         return 0;
 
-    last_offset = ((blocks - 1U) % blocks_per_frame) * BLOCK_BYTES;
     expected_last = frame_size % BLOCK_BYTES;
     if (expected_last == 0U)
         expected_last = BLOCK_BYTES;
