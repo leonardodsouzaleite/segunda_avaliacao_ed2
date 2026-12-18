@@ -1,124 +1,142 @@
-# Segunda Avaliação — Estrutura de Dados II
+# Segunda Avaliação — Estrutura de Dados e Algoritmos II
 
-Projeto de um player de vídeo 4K YUV420p com leitura de frames por uma árvore B+,
-conforme o [plano revisado](Documentação/PLANO_REVISADO_ED2_1.md).
+Aplicação em C/SDL2 para recuperar e reproduzir um vídeo sem compressão
+YUV420p armazenado em uma árvore B+, conforme o enunciado da avaliação.
 
-## Organização
+## 1. Preparar o ambiente
 
-| Diretório | Responsabilidade |
-|---|---|
-| `include/` | Contratos e interfaces em arquivos `.h`. Alterações somente conforme R3. |
-| `src/` | Implementações em C, separadas por módulo. |
-| `third_party/bplus/` | Código original da B+ fornecida pelo professor. Não editar (R7). |
-| `tests/` | Testes unitários por módulo (`test_<modulo>.c`). |
-| `tools/` | Ferramentas auxiliares, incluindo `extract.c`. |
-| `docs/` | Brief para LLMs, notas técnicas e documentação do projeto. |
-| `assets/` | Imagens pequenas usadas pelo enigma; não armazenar o vídeo bruto aqui. |
+É necessário ter Git, GCC, Make, pkg-config e SDL2 instalados.
 
-## Arquivos de dados
+**Arch Linux:**
 
-Os arquivos de dados e vídeo usados localmente não devem ser versionados. O
-`.gitignore` já exclui `*.dat` e `*.yuv`. Em particular, mantenha
-`arquivo.dat`, `raizABM.dat` e o vídeo YUV na máquina de cada integrante.
-
-O código-fonte da B+ deve ser extraído de `bmais_c.zip` para
-`third_party/bplus/`, preservando os arquivos originais. Não é necessário
-versionar o ZIP depois da extração.
-
-O código do player deve ficar em `src/`. Antes de dividir um arquivo legado
-em módulos, confira suas responsabilidades e faça a adaptação respeitando os
-contratos congelados em `include/`.
-
-## Desenvolvimento
-
-Consulte `Documentação/PLANO_REVISADO_ED2_1.md` para prioridades, donos por
-arquivo, critérios de aceite e regras de integração. O brief obrigatório para
-sessões com LLMs está em `docs/LLM_BRIEF.md`.
-
-Os alvos completos de compilação e teste serão definidos na tarefa S0.3,
-quando os contratos e as primeiras implementações estiverem disponíveis.
-
-## Demos do player SDL2
-
-`make player-demo` compila o demo com a fonte mock. Para abrir frames de uma
-árvore B+ existente, use `make player-bplus-demo` e execute:
-
-```sh
-./build/player-bplus-demo <dados.dat> <raiz.dat> <largura> <altura> <frames>
+```bash
+sudo pacman -S --needed git base-devel pkgconf sdl2
 ```
 
-As dimensões precisam ser pares para YUV420p. O pipeline sintético cria uma
-árvore de teste 64x48 com 3 frames em `build/`; os arquivos podem ser recriados
-com `bash tests/run_data_pipeline.sh`.
+**Ubuntu/Debian:**
 
-## Player com cache e controles visuais (I3)
-
-O demo baseado na B+ envolve a fonte de dados com `cache_source` antes de iniciar o player. A capacidade inicial e de 12 frames:
-
-```sh
-make player-bplus-demo
-./build/player-bplus-demo <dados.dat> <raiz.dat> <largura> <altura> <frames>
+```bash
+sudo apt update
+sudo apt install -y git build-essential pkg-config libsdl2-dev
 ```
 
-A memoria ocupada pelo cache depende da resolucao. Em 4K YUV420p, cada frame tem 12.441.600 bytes; 12 frames representam cerca de 142,4 MiB, sem contar estruturas auxiliares e o restante do programa.
+## 2. Baixar e compilar o projeto
 
-### Controles
-
-| Acao | Teclado | Mouse |
-|---|---|---|
-| Frame anterior / proximo | Setas esquerda/direita | Botoes de navegacao |
-| Play / pause | Espaco | Botao central |
-| Reproducao reversa | R | Botao de reverso |
-| Diminuir / aumentar FPS | - / + | Botoes - / + |
-| Original / P&B / negativo / contraste | 0 / 1 / 2 / 3 | Botoes de filtro |
-| Estatisticas do cache | I | Botao de diagnostico |
-| Buscar um frame | — | Clique na barra de progresso |
-| Sair | Esc | Fechar a janela |
-
-Os icones sao desenhados com primitivas da SDL2 em `src/hud.c`; nao ha dependencia de biblioteca externa de icones. O tratamento dos cliques tambem fica nesse modulo, enquanto `src/player_app.c` encaminha os eventos de teclado e mouse.
-
-As estatisticas do cache ficam ocultas inicialmente. Use `I` ou o botao de diagnostico para abrir o painel com hits, misses, evictions, entradas, capacidade e taxa de hits.
-
-Para detalhes da arquitetura, do algoritmo Hash + LRU, dos controles e dos limites da validacao, consulte [docs/I3_IMPLEMENTACAO.md](docs/I3_IMPLEMENTACAO.md).
-
-## Testes com vídeos sintéticos configuráveis
-
-O pipeline de teste agora permite escolher a resolução e a quantidade de frames do vídeo sintético. A configuração padrão continua pequena (`64x48`, 3 frames), para manter `make test` e a CI rápidos.
-
-Para gerar, extrair e validar outro conjunto:
-
-```sh
-make test-video WIDTH=1920 HEIGHT=1080 FRAMES=100
+```bash
+git clone https://github.com/leonardodsouzaleite/segunda_avaliacao_ed2.git
+cd segunda_avaliacao_ed2
+make
 ```
 
-O comando usa o mock: ele **não importa nem altera o vídeo real do professor**. Os três valores são aplicados de ponta a ponta na geração do YUV, na inserção dos blocos na árvore B+, na extração e na leitura/cache de validação.
+O comando `make` compila os programas, incluindo o player B+ e a ferramenta
+que calcula automaticamente a quantidade de frames.
 
-Os arquivos são nomeados pela configuração, por exemplo:
+Para executar os testes automatizados:
 
-- `build/sample_1920x1080_100frames.yuv`
-- `build/sample_1920x1080_100frames_tree.dat`
-- `build/sample_1920x1080_100frames_root.dat`
-- `build/sample_1920x1080_100frames_extracted.yuv`
+```bash
+make test
+```
 
-Para abrir esse conjunto no player, use os mesmos arquivos e parâmetros:
+## 3. Colocar os arquivos fornecidos pelo professor
 
-```sh
+Crie a pasta `dados_reais/` na raiz do projeto e coloque nela os dois arquivos
+originais fornecidos pelo professor, sem renomeá-los:
+
+```text
+segunda_avaliacao_ed2/
+├── dados_reais/
+│   ├── arquivo.dat
+│   └── raizABM.dat
+├── build/
+├── src/
+├── tools/
+└── README.md
+```
+
+Se os arquivos estiverem em `~/Downloads`, por exemplo:
+
+```bash
+mkdir -p dados_reais
+cp ~/Downloads/arquivo.dat dados_reais/
+cp ~/Downloads/raizABM.dat dados_reais/
+```
+
+Não coloque os arquivos reais em `build/`: `make clean` apaga essa pasta.
+Os arquivos `.dat` e `.yuv` locais são ignorados pelo Git e não são enviados
+ao repositório.
+
+## 4. Descobrir automaticamente a quantidade de frames
+
+O enunciado informa que o vídeo é YUV420p, tem resolução 3840x2160 e 30 FPS.
+A quantidade total de frames não é informada. Use:
+
+```bash
+make video-info DATA=dados_reais/arquivo.dat ROOT=dados_reais/raizABM.dat WIDTH=3840 HEIGHT=2160
+```
+
+A ferramenta procura a maior chave da árvore B+ por busca binária. Como o
+enunciado garante que as chaves começam em zero e são sequenciais, ela calcula
+o número de blocos e divide pelo número de blocos necessários para formar um
+frame completo. O arquivo da raiz precisa ter exatamente `sizeof(int)` bytes
+(4 bytes nas plataformas usuais). A ferramenta não extrai nem modifica o vídeo.
+
+O resultado informa `Quantidade de frames`. Anote esse número para o próximo
+passo. Se a ferramenta informar erro no arquivo da raiz, confira se
+`raizABM.dat` é realmente o pequeno arquivo de índice da raiz enviado junto
+com `arquivo.dat`; não tente abrir um arquivo de vários gigabytes como raiz.
+
+## 5. Executar o vídeo diretamente da árvore B+
+
+Compile (se necessário) e execute o player, substituindo `NUMERO_DE_FRAMES`
+pelo número informado pela ferramenta anterior:
+
+```bash
 make player-bplus-demo
 ./build/player-bplus-demo \
-  build/sample_1920x1080_100frames_tree.dat \
-  build/sample_1920x1080_100frames_root.dat \
-  1920 1080 100
+  dados_reais/arquivo.dat \
+  dados_reais/raizABM.dat \
+  3840 2160 NUMERO_DE_FRAMES
 ```
 
-Também é possível chamar o script diretamente:
+O player lê os frames diretamente da árvore B+ e usa cache em memória. Ele
+não precisa de um arquivo YUV previamente extraído. A taxa original indicada
+pelo enunciado é 30 FPS; os controles do player permitem alterar a velocidade
+durante a execução.
 
-```sh
-TEST_WIDTH=1920 TEST_HEIGHT=1080 TEST_FRAMES=100 \
-  bash tests/run_data_pipeline.sh
+## 6. Testes sintéticos (opcional)
+
+Os testes sintéticos não usam os arquivos reais do professor. Para executar os
+testes automatizados e o pipeline padrão:
+
+```bash
+make test
 ```
 
-O script remove e recria somente os quatro artefatos sintéticos com o mesmo nome
-da configuração selecionada. Para preservar uma execução anterior, copie esses
-arquivos para outro local antes de repetir o mesmo conjunto. Dimensões precisam
-ser pares e positivas, e a quantidade de frames precisa ser positiva. A geração
-também verifica os limites de tamanho e de chaves inteiras da árvore B+.
+Para gerar um conjunto sintético com dimensões e quantidade de frames próprias:
+
+```bash
+make test-video WIDTH=128 HEIGHT=96 FRAMES=180
+```
+
+Esse comando cria os arquivos de teste em `build/`. Para reproduzir esse
+conjunto sintético:
+
+```bash
+./build/player-bplus-demo \
+  build/sample_128x96_180frames_tree.dat \
+  build/sample_128x96_180frames_root.dat \
+  128 96 180
+```
+
+## Controles do player
+
+| Ação | Teclado | Mouse |
+|---|---|---|
+| Frame anterior / próximo | Setas esquerda/direita | Botões de navegação |
+| Play / pause | Espaço | Botão central |
+| Reprodução reversa | R | Botão de reverso |
+| Diminuir / aumentar FPS | - / + | Botões - / + |
+| Original / P&B / negativo / contraste | 0 / 1 / 2 / 3 | Botões de filtro |
+| Estatísticas do cache | I | Botão de diagnóstico |
+| Buscar um frame | — | Clique na barra de progresso |
+| Sair | Esc | Fechar a janela |
