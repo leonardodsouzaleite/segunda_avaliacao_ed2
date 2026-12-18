@@ -75,8 +75,8 @@ static int count_video_frames(BMais *tree, size_t frame_size,
         return 0;
 
     last_offset = ((blocks - 1U) % blocks_per_frame) * BLOCK_BYTES;
-    expected_last = frame_size - last_offset;
-    if (expected_last > BLOCK_BYTES)
+    expected_last = frame_size % BLOCK_BYTES;
+    if (expected_last == 0U)
         expected_last = BLOCK_BYTES;
 
     if (!bmais_buscar(tree, low, &last_item) ||
@@ -145,7 +145,8 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    if (!count_video_frames(&tree, frame_size, &frames, &blocks)) {
+    if (!count_video_frames(&tree, frame_size, &frames, &blocks) ||
+        frames > SIZE_MAX / frame_size) {
         fprintf(stderr,
                 "Erro: nao foi possivel determinar um numero inteiro de frames. "
                 "Verifique as chaves sequenciais e o tamanho dos blocos.\n");
