@@ -11,7 +11,8 @@ SRC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRC_FILES))
 TEST_BINS = $(BUILD_DIR)/test-bplus-s02 \
             $(BUILD_DIR)/test-mock-source \
             $(BUILD_DIR)/test-cache-source \
-            $(BUILD_DIR)/test-filters
+            $(BUILD_DIR)/test-filters \
+            $(BUILD_DIR)/test-hud-controls
 
 ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
@@ -42,6 +43,9 @@ $(BUILD_DIR)/test-cache-source: tests/test_cache_source.c src/frame_cache.c src/
 
 $(BUILD_DIR)/test-filters: tests/test_filters.c src/filters.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/filters.c $< -lm
+
+$(BUILD_DIR)/test-hud-controls: tests/test_hud_controls.c src/hud.c src/playback.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/hud.c src/playback.c $< $(shell pkg-config --libs sdl2)
 
 $(BUILD_DIR)/test-playback: tests/test_playback.c src/playback.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/playback.c $<
