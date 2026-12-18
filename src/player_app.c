@@ -203,6 +203,7 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 int window_width;
                 int window_height;
                 int click_result;
+                int previous_filter = active_filter;
                 SDL_GetWindowSize(window, &window_width, &window_height);
                 click_result = hud_handle_mouse_click(
                     event.button.x, event.button.y, window_width, window_height,
@@ -212,7 +213,8 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                     goto cleanup;
                 }
                 if (click_result > 0) {
-                    filter_changed = 1;
+                    if (previous_filter != active_filter)
+                        filter_changed = 1;
                     previous_ticks = SDL_GetTicks();
                 }
             }
