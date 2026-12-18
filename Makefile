@@ -8,11 +8,14 @@ SANITIZER_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer
 WIDTH ?= 64
 HEIGHT ?= 48
 FRAMES ?= 3
+DATA ?= dados_reais/arquivo.dat
+ROOT ?= dados_reais/raizABM.dat
 
 SRC_FILES = $(wildcard src/*.c)
 SRC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRC_FILES))
 
-TEST_BINS = $(BUILD_DIR)/test-bplus-s02 \
+TEST_BINS = $(BUILD_DIR)/video-info \
+            $(BUILD_DIR)/test-bplus-s02 \
             $(BUILD_DIR)/test-mock-source \
             $(BUILD_DIR)/test-cache-source \
             $(BUILD_DIR)/test-filters \
@@ -22,10 +25,10 @@ ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
 endif
 
-.PHONY: all test test-video debug clean player-demo player-bplus-demo
+.PHONY: all test test-video video-info debug clean player-demo player-bplus-demo
 
 all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS) $(BUILD_DIR)/player-mock-demo \
-	$(BUILD_DIR)/player-bplus-demo
+	$(BUILD_DIR)/player-bplus-demo $(BUILD_DIR)/video-info
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -35,6 +38,9 @@ $(BUILD_DIR)/ed2-smoke: tools/build_smoke.c | $(BUILD_DIR)
 
 $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/video-info: tools/video_info.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/video_info.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c
 
 $(BUILD_DIR)/test-bplus-s02: docs/bplus_spike_teste.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $<
@@ -64,6 +70,9 @@ player-demo: $(BUILD_DIR)/player-mock-demo
 
 player-bplus-demo: $(BUILD_DIR)/player-bplus-demo
 
+video-info: $(BUILD_DIR)/video-info
+	./$(BUILD_DIR)/video-info "$(DATA)" "$(ROOT)" "$(WIDTH)" "$(HEIGHT)"
+
 test: $(TEST_BINS)
 	@set -e; \
 	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
@@ -74,7 +83,8 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-hud-controls"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
 	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
-
+	@./$(BUILD_DIR)/video-info "$(BUILD_DIR)/sample_tree.dat" "$(BUILD_DIR)/sample_root.dat" 64 48 | \
+		grep -q '^Quantidade de frames: 3$$' && echo "PASS: video-info identificou 3 frames."
 test-video:
 	TEST_WIDTH="$(WIDTH)" TEST_HEIGHT="$(HEIGHT)" TEST_FRAMES="$(FRAMES)" \
 		bash tests/run_data_pipeline.sh
