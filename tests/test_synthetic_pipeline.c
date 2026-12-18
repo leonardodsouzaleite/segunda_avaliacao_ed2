@@ -109,7 +109,9 @@ int main(int argc, char **argv)
     assert(cache_stats.capacity == TEST_FRAMES);
     frame_source_destroy(source);
 
-    printf("PASS: original, extracao A2 e leitura A1 sao identicos.\n");
+    printf("PASS: original, extracao A2, leitura A1 e cache sao identicos.\n");
+    printf("Cache B+: %zu hits | %zu misses | %zu evictions\n",
+           cache_stats.hits, cache_stats.misses, cache_stats.evictions);
     printf("FNV-1a 64-bit: %016" PRIx64 "\n", original_hash);
     printf("Frames: %u | Resolucao: %ux%u | Bytes totais: %zu\n",
            TEST_FRAMES, TEST_WIDTH, TEST_HEIGHT, total_size);
