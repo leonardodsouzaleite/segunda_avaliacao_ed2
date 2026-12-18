@@ -14,7 +14,8 @@ ROOT ?= dados_reais/raizABM.dat
 SRC_FILES = $(wildcard src/*.c)
 SRC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRC_FILES))
 
-TEST_BINS = $(BUILD_DIR)/test-bplus-s02 \
+TEST_BINS = $(BUILD_DIR)/video-info \
+            $(BUILD_DIR)/test-bplus-s02 \
             $(BUILD_DIR)/test-mock-source \
             $(BUILD_DIR)/test-cache-source \
             $(BUILD_DIR)/test-filters \
@@ -82,6 +83,9 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-hud-controls"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
 	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
+	@output=$("./$(BUILD_DIR)/video-info" "$(BUILD_DIR)/sample_tree.dat" "$(BUILD_DIR)/sample_root.dat" 64 48); \
+		printf '%s\\n' "$output"; \
+		printf '%s\\n' "$output" | grep -q '^Quantidade de frames: 3$'
 
 test-video:
 	TEST_WIDTH="$(WIDTH)" TEST_HEIGHT="$(HEIGHT)" TEST_FRAMES="$(FRAMES)" \
