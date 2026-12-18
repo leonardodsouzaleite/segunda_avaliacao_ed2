@@ -19,7 +19,7 @@ $CC $BPLUS_FLAGS -Iinclude -Ithird_party/bplus \
 
 $CC $BPLUS_FLAGS -Iinclude -Ithird_party/bplus \
     third_party/bplus/bmais.c third_party/bplus/pilha.c \
-    src/bplus_source.c tests/test_synthetic_pipeline.c \
+    src/bplus_source.c src/frame_cache.c tests/test_synthetic_pipeline.c \
     -o build/test_synthetic_pipeline
 
 rm -f build/sample_64x48_3frames.yuv build/sample_tree.dat \

@@ -1,5 +1,6 @@
 #include "frame_source.h"
 #include "filters.h"
+#include "cache_source.h"
 #include "playback.h"
 
 #include <SDL2/SDL.h>
@@ -11,7 +12,15 @@
 int hud_draw(SDL_Renderer *renderer,
              const PlaybackController *playback,
              int window_width,
-             int window_height);
+             int window_height,
+             int active_filter,
+             const CacheSourceStats *cache_stats,
+             int diagnostics_visible);
+int hud_handle_mouse_click(int mouse_x, int mouse_y,
+                           int window_width, int window_height,
+                           PlaybackController *playback,
+                           int *active_filter,
+                           int *diagnostics_visible);
 
 int player_app_run(FrameSource *source, PlaybackController *playback)
 {
@@ -32,6 +41,7 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     uint32_t previous_ticks;
     int active_filter = PLAYER_FILTER_NONE;
     int filter_changed = 0;
+    int diagnostics_visible = 0;
     int running = 1;
     int result = -1;
 
@@ -166,6 +176,9 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                     active_filter = PLAYER_FILTER_NONE;
                     filter_changed = 1;
                     break;
+                case SDLK_i:
+                    diagnostics_visible = !diagnostics_visible;
+                    break;
                 default:
                     break;
                 }
@@ -183,8 +196,27 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                     key == SDLK_r || key == SDLK_PLUS || key == SDLK_EQUALS ||
                     key == SDLK_KP_PLUS || key == SDLK_MINUS ||
                     key == SDLK_KP_MINUS || key == SDLK_1 || key == SDLK_2 ||
-                    key == SDLK_3 || key == SDLK_0)
+                    key == SDLK_3 || key == SDLK_0 || key == SDLK_i)
                     previous_ticks = SDL_GetTicks();
+            } else if (event.type == SDL_MOUSEBUTTONDOWN &&
+                       event.button.button == SDL_BUTTON_LEFT) {
+                int window_width;
+                int window_height;
+                int click_result;
+                int previous_filter = active_filter;
+                SDL_GetWindowSize(window, &window_width, &window_height);
+                click_result = hud_handle_mouse_click(
+                    event.button.x, event.button.y, window_width, window_height,
+                    playback, &active_filter, &diagnostics_visible);
+                if (click_result < 0) {
+                    fprintf(stderr, "Falha ao processar controle do mouse.\n");
+                    goto cleanup;
+                }
+                if (click_result > 0) {
+                    if (previous_filter != active_filter)
+                        filter_changed = 1;
+                    previous_ticks = SDL_GetTicks();
+                }
             }
         }
         if (!running)
@@ -282,7 +314,13 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
             int window_height;
 
             SDL_GetWindowSize(window, &window_width, &window_height);
-            if (hud_draw(renderer, playback, window_width, window_height) != 0) {
+            CacheSourceStats cache_stats;
+            const CacheSourceStats *stats_pointer = NULL;
+
+            if (cache_source_get_stats(source, &cache_stats) == 0)
+                stats_pointer = &cache_stats;
+            if (hud_draw(renderer, playback, window_width, window_height,
+                         active_filter, stats_pointer, diagnostics_visible) != 0) {
                 fprintf(stderr, "Falha ao desenhar o HUD: %s\n", SDL_GetError());
                 goto cleanup;
             }

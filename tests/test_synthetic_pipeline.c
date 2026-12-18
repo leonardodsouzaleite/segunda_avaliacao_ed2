@@ -1,4 +1,5 @@
 #include "bplus_source.h"
+#include "cache_source.h"
 
 #include <assert.h>
 #include <inttypes.h>
@@ -54,6 +55,8 @@ int main(int argc, char **argv)
     uint8_t *original;
     uint8_t *extracted;
     FrameSource *source;
+    FrameSource *bplus;
+    CacheSourceStats cache_stats;
     uint64_t original_hash;
     uint64_t extracted_hash;
     uint64_t source_hash = FNV_OFFSET;
@@ -76,7 +79,9 @@ int main(int argc, char **argv)
     extracted_hash = fnv1a_update(FNV_OFFSET, extracted, total_size);
     assert(original_hash == extracted_hash);
 
-    source = bplus_source_create(data_path, root_path, TEST_WIDTH, TEST_HEIGHT, TEST_FRAMES);
+    bplus = bplus_source_create(data_path, root_path, TEST_WIDTH, TEST_HEIGHT, TEST_FRAMES);
+    assert(bplus != NULL);
+    source = cache_source_create(bplus, TEST_FRAMES);
     assert(source != NULL);
     assert(source->frame_count == TEST_FRAMES);
     assert(source->frame_size == frame_size);
@@ -88,9 +93,25 @@ int main(int argc, char **argv)
         assert(frame_source_release(source, frame) == 0);
     }
     assert(source_hash == original_hash);
+
+    /* A segunda leitura dos mesmos frames deve ser atendida pelo cache. */
+    for (index = 0; index < TEST_FRAMES; ++index) {
+        const uint8_t *frame = NULL;
+        assert(frame_source_acquire(source, index, &frame) == 0);
+        assert(memcmp(frame, original + index * frame_size, frame_size) == 0);
+        assert(frame_source_release(source, frame) == 0);
+    }
+    assert(cache_source_get_stats(source, &cache_stats) == 0);
+    assert(cache_stats.hits == TEST_FRAMES);
+    assert(cache_stats.misses == TEST_FRAMES);
+    assert(cache_stats.evictions == 0);
+    assert(cache_stats.entries == TEST_FRAMES);
+    assert(cache_stats.capacity == TEST_FRAMES);
     frame_source_destroy(source);
 
-    printf("PASS: original, extracao A2 e leitura A1 sao identicos.\n");
+    printf("PASS: original, extracao A2, leitura A1 e cache sao identicos.\n");
+    printf("Cache B+: %zu hits | %zu misses | %zu evictions\n",
+           cache_stats.hits, cache_stats.misses, cache_stats.evictions);
     printf("FNV-1a 64-bit: %016" PRIx64 "\n", original_hash);
     printf("Frames: %u | Resolucao: %ux%u | Bytes totais: %zu\n",
            TEST_FRAMES, TEST_WIDTH, TEST_HEIGHT, total_size);

@@ -25,9 +25,9 @@ int main(void)
         return 1;
     }
 
-    puts("Controles: ESPACO = play/pause | SETAS = frame anterior/proximo | "
-         "R = reverso | + = aumentar FPS | - = reduzir FPS | "
-         "1 = P&B | 2 = negativo | 3 = contraste | 0 = sem filtro | ESC = sair");
+    puts("Controles: ESPACO = play/pause | SETAS = navegar | R = reverso | "
+         "+/- = FPS | 1/2/3 = filtros | 0 = original | I = diagnostico | "
+         "clique nos icones para controlar");
     result = player_app_run(source, &playback);
     frame_source_destroy(source);
     return result == 0 ? 0 : 1;

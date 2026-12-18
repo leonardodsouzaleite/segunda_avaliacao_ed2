@@ -187,7 +187,7 @@ Nada depende de reunião. Estado do trabalho vive em **Issues + Project board + 
 |---|---|---|---|---|
 | **I1** | 🔴 | `extract` + `bplus_source` reais | `.yuv` completo e correto, checksum ok | **6,0** |
 | **I2** | 🔴 | `player_app` + `bplus_source` (troca `mock_source` por `bplus_source`) | Vídeo real toca com Espaço, ←, → | **8,0** |
-| **I3** | 🟡 | `cache_source(bplus_source)` + filtros + HUD + reverso/FPS | Funcionalidades extras e Tabela Hash em uso | **10,0** |
+| **I3** | 🟡 | Integrar no ponto de montagem do player (`tools/player_bplus_demo.c`, pois ainda nao existe `src/main.c`): `cache_source(bplus_source)` + filtros + HUD + reverso/FPS e controles de mouse | Funcionalidades extras e Tabela Hash em uso | **10,0** |
 
 ---
 
@@ -273,3 +273,14 @@ de design que você tomou e por quê.
 - [ ] Declarei qual LLM usei e o que eu li/entendi
 - [ ] Seção "Handoff" preenchida (o que falta, decisões tomadas)
 ```
+
+
+---
+
+## Status de implementacao da I3
+
+A implementacao da I3 foi organizada em `docs/I3_IMPLEMENTACAO.md`. O ponto de montagem atualmente existente e `tools/player_bplus_demo.c`, que envolve `bplus_source` com `cache_source` antes de iniciar o player.
+
+O cache atual armazena frames completos por indice, usando Tabela Hash para busca e LRU para substituicao. Ele nao antecipa folhas vizinhas da B+. Uma estrategia de pre-busca de folhas deve ser avaliada separadamente, conforme o criterio condicional da tarefa A4 e com medicao de memoria e desempenho.
+
+Os controles visuais sao desenhados com primitivas SDL2 em `src/hud.c`, sem dependencia externa de icones. Os cliques sao encaminhados pelo loop de eventos em `src/player_app.c`; o teclado permanece disponivel.

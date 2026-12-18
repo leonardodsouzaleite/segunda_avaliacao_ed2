@@ -1,50 +1,52 @@
+#include "cache_source.h"
 #include "playback.h"
 
 #include <SDL2/SDL.h>
 #include <stdio.h>
 #include <string.h>
 
-static const uint8_t HUD_FONT[36][5] = {
-    {7U, 5U, 5U, 5U, 7U}, /* 0 */
-    {2U, 6U, 2U, 2U, 7U}, /* 1 */
-    {7U, 1U, 7U, 4U, 7U}, /* 2 */
-    {7U, 1U, 7U, 1U, 7U}, /* 3 */
-    {5U, 5U, 7U, 1U, 1U}, /* 4 */
-    {7U, 4U, 7U, 1U, 7U}, /* 5 */
-    {3U, 4U, 7U, 5U, 7U}, /* 6 */
-    {7U, 1U, 2U, 2U, 2U}, /* 7 */
-    {7U, 5U, 7U, 5U, 7U}, /* 8 */
-    {7U, 5U, 7U, 1U, 6U}, /* 9 */
-    {2U, 5U, 7U, 5U, 5U}, /* A */
-    {6U, 5U, 6U, 5U, 6U}, /* B */
-    {3U, 4U, 4U, 4U, 3U}, /* C */
-    {6U, 5U, 5U, 5U, 6U}, /* D */
-    {7U, 4U, 6U, 4U, 7U}, /* E */
-    {7U, 4U, 6U, 4U, 4U}, /* F */
-    {3U, 4U, 5U, 5U, 3U}, /* G */
-    {5U, 5U, 7U, 5U, 5U}, /* H */
-    {7U, 2U, 2U, 2U, 7U}, /* I */
-    {1U, 1U, 1U, 5U, 2U}, /* J */
-    {5U, 5U, 6U, 5U, 5U}, /* K */
-    {4U, 4U, 4U, 4U, 7U}, /* L */
-    {5U, 7U, 7U, 5U, 5U}, /* M */
-    {5U, 7U, 7U, 7U, 5U}, /* N */
-    {2U, 5U, 5U, 5U, 2U}, /* O */
-    {6U, 5U, 6U, 4U, 4U}, /* P */
-    {2U, 5U, 5U, 7U, 3U}, /* Q */
-    {6U, 5U, 6U, 5U, 5U}, /* R */
-    {3U, 4U, 2U, 1U, 6U}, /* S */
-    {7U, 2U, 2U, 2U, 2U}, /* T */
-    {5U, 5U, 5U, 5U, 7U}, /* U */
-    {5U, 5U, 5U, 5U, 2U}, /* V */
-    {5U, 5U, 7U, 7U, 5U}, /* W */
-    {5U, 5U, 2U, 5U, 5U}, /* X */
-    {5U, 5U, 2U, 2U, 2U}, /* Y */
-    {7U, 1U, 2U, 4U, 7U}  /* Z */
+enum {
+    HUD_FILTER_NONE = 0,
+    HUD_FILTER_GRAYSCALE,
+    HUD_FILTER_NEGATIVE,
+    HUD_FILTER_CONTRAST
 };
 
-static const uint8_t HUD_COLON[5] = {0U, 2U, 0U, 2U, 0U};
-static const uint8_t HUD_SPACE[5] = {0U, 0U, 0U, 0U, 0U};
+enum {
+    HUD_BUTTON_PREVIOUS = 0, HUD_BUTTON_PLAY, HUD_BUTTON_NEXT,
+    HUD_BUTTON_REVERSE, HUD_BUTTON_FPS_DOWN, HUD_BUTTON_FPS_UP,
+    HUD_BUTTON_ORIGINAL, HUD_BUTTON_GRAYSCALE, HUD_BUTTON_NEGATIVE,
+    HUD_BUTTON_CONTRAST, HUD_BUTTON_STATS, HUD_BUTTON_COUNT
+};
+
+typedef struct {
+    SDL_Rect panel;
+    SDL_Rect buttons[HUD_BUTTON_COUNT];
+    SDL_Rect progress;
+    SDL_Rect progress_hit_area;
+} HudLayout;
+
+static const uint8_t HUD_FONT[36][5] = {
+    {7U,5U,5U,5U,7U},{2U,6U,2U,2U,7U},{7U,1U,7U,4U,7U},
+    {7U,1U,7U,1U,7U},{5U,5U,7U,1U,1U},{7U,4U,7U,1U,7U},
+    {3U,4U,7U,5U,7U},{7U,1U,2U,2U,2U},{7U,5U,7U,5U,7U},
+    {7U,5U,7U,1U,6U},{2U,5U,7U,5U,5U},{6U,5U,6U,5U,6U},
+    {3U,4U,4U,4U,3U},{6U,5U,5U,5U,6U},{7U,4U,6U,4U,7U},
+    {7U,4U,6U,4U,4U},{3U,4U,5U,5U,3U},{5U,5U,7U,5U,5U},
+    {7U,2U,2U,2U,7U},{1U,1U,1U,5U,2U},{5U,5U,6U,5U,5U},
+    {4U,4U,4U,4U,7U},{5U,7U,7U,5U,5U},{5U,7U,7U,7U,5U},
+    {2U,5U,5U,5U,2U},{6U,5U,6U,4U,4U},{2U,5U,5U,7U,3U},
+    {6U,5U,6U,5U,5U},{3U,4U,2U,1U,6U},{7U,2U,2U,2U,2U},
+    {5U,5U,5U,5U,7U},{5U,5U,5U,5U,2U},{5U,5U,7U,7U,5U},
+    {5U,5U,2U,5U,5U},{5U,5U,2U,2U,2U},{7U,1U,2U,4U,7U}
+};
+static const uint8_t HUD_COLON[5] = {0U,2U,0U,2U,0U};
+static const uint8_t HUD_MINUS[5] = {0U,0U,7U,0U,0U};
+static const uint8_t HUD_PLUS[5] = {0U,2U,7U,2U,0U};
+static const uint8_t HUD_SPACE[5] = {0U,0U,0U,0U,0U};
+static const char *HUD_BUTTON_HINTS[HUD_BUTTON_COUNT] = {
+    "LEFT", "SPACE", "RGHT", "R", "-", "+", "0", "1", "2", "3", "I"
+};
 
 static const uint8_t *hud_glyph(char character)
 {
@@ -54,24 +56,22 @@ static const uint8_t *hud_glyph(char character)
         return HUD_FONT[10U + (size_t)(character - 'A')];
     if (character == ':')
         return HUD_COLON;
+    if (character == '-')
+        return HUD_MINUS;
+    if (character == '+')
+        return HUD_PLUS;
     return HUD_SPACE;
 }
 
 static int hud_set_color(SDL_Renderer *renderer,
-                         uint8_t red,
-                         uint8_t green,
-                         uint8_t blue)
+                         uint8_t red, uint8_t green, uint8_t blue)
 {
     return SDL_SetRenderDrawColor(renderer, red, green, blue, 255U) == 0
-               ? 0
-               : -1;
+               ? 0 : -1;
 }
 
-static int hud_fill(SDL_Renderer *renderer,
-                    const SDL_Rect *rect,
-                    uint8_t red,
-                    uint8_t green,
-                    uint8_t blue)
+static int hud_fill(SDL_Renderer *renderer, const SDL_Rect *rect,
+                    uint8_t red, uint8_t green, uint8_t blue)
 {
     if (hud_set_color(renderer, red, green, blue) != 0 ||
         SDL_RenderFillRect(renderer, rect) != 0)
@@ -79,49 +79,35 @@ static int hud_fill(SDL_Renderer *renderer,
     return 0;
 }
 
-static int hud_draw_text(SDL_Renderer *renderer,
-                         const char *text,
-                         int x,
-                         int y,
-                         int scale,
-                         int right_edge,
-                         uint8_t red,
-                         uint8_t green,
-                         uint8_t blue)
+static int hud_draw_text(SDL_Renderer *renderer, const char *text,
+                         int x, int y, int scale, int right_edge,
+                         uint8_t red, uint8_t green, uint8_t blue)
 {
     size_t character_index;
-
     if (hud_set_color(renderer, red, green, blue) != 0)
         return -1;
 
-    for (character_index = 0; text[character_index] != '\0';
-         ++character_index) {
+    for (character_index = 0; text[character_index] != '\0'; ++character_index) {
         const uint8_t *glyph = hud_glyph(text[character_index]);
         int character_x = x + (int)character_index * 4 * scale;
         size_t row;
-
         if (character_x > right_edge - 3 * scale)
             break;
 
         for (row = 0; row < 5U; ++row) {
             int column = 0;
-
             while (column < 3) {
                 int start;
                 SDL_Rect pixel;
-
                 if ((glyph[row] & (uint8_t)(1U << (2 - column))) == 0U) {
                     ++column;
                     continue;
                 }
-
                 start = column;
                 do {
                     ++column;
                 } while (column < 3 &&
-                         (glyph[row] &
-                          (uint8_t)(1U << (2 - column))) != 0U);
-
+                         (glyph[row] & (uint8_t)(1U << (2 - column))) != 0U);
                 pixel.x = character_x + start * scale;
                 pixel.y = y + (int)row * scale;
                 pixel.w = (column - start) * scale;
@@ -131,162 +117,341 @@ static int hud_draw_text(SDL_Renderer *renderer,
             }
         }
     }
-
     return 0;
 }
 
-int hud_draw(SDL_Renderer *renderer,
-             const PlaybackController *playback,
-             int window_width,
-             int window_height)
+static void hud_build_layout(int width, int height, HudLayout *layout)
 {
-    char frame_text[64];
-    char fps_text[32];
-    const char *status_text;
-    const char *direction_text;
-    size_t longest_line;
-    int panel_height;
-    int panel_top;
-    int horizontal_margin;
-    int vertical_margin;
-    int scale;
-    int minimum_dimension;
-    int text_x;
-    int text_y;
-    int text_bottom;
-    int progress_height;
-    int progress_y;
-    int track_width;
-    int progress_width;
-    double progress;
+    int button_size;
+    int gap = 5;
+    int total_width;
+    int first_x;
+    int button_y;
+    int index;
+
+    layout->panel.x = 0;
+    layout->panel.w = width;
+    layout->panel.h = height / 5;
+    if (layout->panel.h < 76) layout->panel.h = 76;
+    if (layout->panel.h > 150) layout->panel.h = 150;
+    if (layout->panel.h > height) layout->panel.h = height;
+    layout->panel.y = height - layout->panel.h;
+
+    button_size = width / 24;
+    if (button_size > 38) button_size = 38;
+    if (button_size < 20) button_size = 20;
+    while (button_size > 18 &&
+           HUD_BUTTON_COUNT * button_size +
+               (HUD_BUTTON_COUNT - 1) * gap > width - 16)
+        --button_size;
+
+    total_width = HUD_BUTTON_COUNT * button_size +
+                  (HUD_BUTTON_COUNT - 1) * gap;
+    first_x = (width - total_width) / 2;
+    if (first_x < 4) first_x = 4;
+    button_y = layout->panel.y + 25 +
+               (layout->panel.h - 42 - button_size) / 2;
+
+    for (index = 0; index < HUD_BUTTON_COUNT; ++index) {
+        layout->buttons[index].x = first_x + index * (button_size + gap);
+        layout->buttons[index].y = button_y;
+        layout->buttons[index].w = button_size;
+        layout->buttons[index].h = button_size;
+    }
+
+    layout->progress.x = width > 24 ? 12 : 0;
+    layout->progress.y = height - 9;
+    layout->progress.w = width - 2 * layout->progress.x;
+    if (layout->progress.w < 1) layout->progress.w = width;
+    layout->progress.h = 3;
+    layout->progress_hit_area.x = layout->progress.x;
+    layout->progress_hit_area.y = layout->progress.y - 7;
+    layout->progress_hit_area.w = layout->progress.w;
+    layout->progress_hit_area.h = 17;
+}
+
+static int hud_point_in_rect(int x, int y, const SDL_Rect *rect)
+{
+    return x >= rect->x && y >= rect->y &&
+           x < rect->x + rect->w && y < rect->y + rect->h;
+}
+
+static int hud_line(SDL_Renderer *renderer, int x1, int y1, int x2, int y2)
+{
+    return SDL_RenderDrawLine(renderer, x1, y1, x2, y2) == 0 ? 0 : -1;
+}
+
+static int hud_draw_icon(SDL_Renderer *renderer, int button,
+                         const SDL_Rect *rect, int active)
+{
+    int cx = rect->x + rect->w / 2;
+    int cy = rect->y + rect->h / 2;
+    int radius = rect->w / 4;
+    SDL_Rect shape;
+    if (hud_set_color(renderer, 238U, 244U, 252U) != 0)
+        return -1;
+
+    switch (button) {
+    case HUD_BUTTON_PREVIOUS:
+        if (hud_line(renderer,cx-radius-3,cy-radius,cx-radius-3,cy+radius) ||
+            hud_line(renderer,cx+radius,cy-radius,cx-2,cy) ||
+            hud_line(renderer,cx-2,cy,cx+radius,cy+radius)) return -1;
+        break;
+    case HUD_BUTTON_PLAY:
+        if (active) {
+            SDL_Rect left_bar = {cx - radius / 2 - 3, cy - radius, 3, radius * 2};
+            SDL_Rect right_bar = {cx + 2, cy - radius, 3, radius * 2};
+            if (SDL_RenderFillRect(renderer, &left_bar) != 0 ||
+                SDL_RenderFillRect(renderer, &right_bar) != 0) return -1;
+        } else if (hud_line(renderer,cx-radius,cy-radius,cx+radius,cy) ||
+                   hud_line(renderer,cx+radius,cy,cx-radius,cy+radius) ||
+                   hud_line(renderer,cx-radius,cy+radius,cx-radius,cy-radius)) {
+            return -1;
+        }
+        break;
+    case HUD_BUTTON_NEXT:
+        if (hud_line(renderer,cx+radius+3,cy-radius,cx+radius+3,cy+radius) ||
+            hud_line(renderer,cx-radius,cy-radius,cx+2,cy) ||
+            hud_line(renderer,cx+2,cy,cx-radius,cy+radius)) return -1;
+        break;
+    case HUD_BUTTON_REVERSE:
+        if (hud_line(renderer,cx+radius,cy-radius,cx-radius,cy-radius) ||
+            hud_line(renderer,cx-radius,cy-radius,cx-radius,cy+radius) ||
+            hud_line(renderer,cx-radius,cy+radius,cx+radius,cy+radius) ||
+            hud_line(renderer,cx-radius,cy,cx-radius-4,cy-4) ||
+            hud_line(renderer,cx-radius,cy,cx-radius+4,cy-4)) return -1;
+        break;
+    case HUD_BUTTON_FPS_DOWN:
+    case HUD_BUTTON_FPS_UP:
+        if (hud_line(renderer,cx-radius,cy,cx+radius,cy)) return -1;
+        if (button == HUD_BUTTON_FPS_UP &&
+            hud_line(renderer,cx,cy-radius,cx,cy+radius)) return -1;
+        break;
+    case HUD_BUTTON_ORIGINAL:
+        shape.x=cx-radius; shape.y=cy-radius; shape.w=radius*2; shape.h=radius*2;
+        if (SDL_RenderDrawRect(renderer,&shape) != 0 ||
+            hud_line(renderer,cx-radius+2,cy,cx+radius-2,cy)) return -1;
+        break;
+    case HUD_BUTTON_GRAYSCALE:
+        shape.x=cx-radius; shape.y=cy-radius; shape.w=3; shape.h=radius*2;
+        if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
+        shape.x+=5; shape.y+=radius/2; shape.h=radius+radius/2;
+        if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
+        shape.x+=5; shape.y+=radius; shape.h=radius;
+        if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
+        break;
+    case HUD_BUTTON_NEGATIVE:
+        shape.x=cx-radius; shape.y=cy-radius; shape.w=radius*2; shape.h=radius*2;
+        if (SDL_RenderDrawRect(renderer,&shape) != 0) return -1;
+        shape.x+=2; shape.y+=2; shape.w=radius-2; shape.h-=4;
+        if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
+        break;
+    case HUD_BUTTON_CONTRAST:
+        if (hud_line(renderer,cx-radius,cy+radius,cx-radius,cy-radius) ||
+            hud_line(renderer,cx-radius,cy+radius,cx+radius,cy+radius) ||
+            hud_line(renderer,cx-radius+2,cy+radius-2,cx-1,cy+2) ||
+            hud_line(renderer,cx-1,cy+2,cx+radius,cy-radius)) return -1;
+        break;
+    case HUD_BUTTON_STATS:
+        shape.x=cx-radius; shape.y=cy; shape.w=3; shape.h=radius;
+        if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
+        shape.x+=6; shape.y-=radius/2; shape.h=radius+radius/2;
+        if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
+        shape.x+=6; shape.y-=radius/2; shape.h=radius*2;
+        if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
+        break;
+    default:
+        return -1;
+    }
+    return 0;
+}
+
+static int hud_draw_button(SDL_Renderer *renderer, int button,
+                           const SDL_Rect *rect, int active)
+{
+    SDL_Rect background = *rect;
+    uint8_t red = active ? 48U : 39U;
+    uint8_t green = active ? 112U : 51U;
+    uint8_t blue = active ? 174U : 68U;
+    if (hud_fill(renderer,&background,red,green,blue) != 0 ||
+        hud_set_color(renderer,active ? 130U : 74U,
+                      active ? 190U : 88U,active ? 245U : 108U) != 0 ||
+        SDL_RenderDrawRect(renderer,&background) != 0)
+        return -1;
+    return hud_draw_icon(renderer,button,rect,active);
+}
+
+static int hud_draw_stats(SDL_Renderer *renderer, int width,
+                          const CacheSourceStats *stats)
+{
     SDL_Rect panel;
-    SDL_Rect progress_track;
-    SDL_Rect progress_fill;
+    char line[64];
+    int x, y, right_edge;
+    size_t total;
+
+    panel.w = width < 250 ? width - 16 : 234;
+    if (panel.w < 120) panel.w = width;
+    panel.h = 82;
+    panel.x = width - panel.w - 12;
+    if (panel.x < 4) panel.x = 4;
+    panel.y = 12;
+    if (hud_fill(renderer,&panel,18U,24U,36U) != 0 ||
+        hud_set_color(renderer,68U,100U,138U) != 0 ||
+        SDL_RenderDrawRect(renderer,&panel) != 0) return -1;
+
+    x=panel.x+8; y=panel.y+6; right_edge=panel.x+panel.w-6;
+    if (hud_draw_text(renderer,"CACHE STATS",x,y,1,right_edge,150U,205U,255U))
+        return -1;
+    if (stats == NULL)
+        return hud_draw_text(renderer,"CACHE NOT ACTIVE",x,y+12,1,right_edge,
+                             235U,235U,235U);
+
+    if (snprintf(line,sizeof(line),"HIT %zu MISS %zu",stats->hits,stats->misses) < 0 ||
+        hud_draw_text(renderer,line,x,y+12,1,right_edge,235U,235U,235U))
+        return -1;
+    if (snprintf(line,sizeof(line),"EVICT %zu ENTRY %zu",
+                 stats->evictions,stats->entries) < 0 ||
+        hud_draw_text(renderer,line,x,y+24,1,right_edge,235U,235U,235U))
+        return -1;
+    if (snprintf(line,sizeof(line),"CAPACITY %zu",stats->capacity) < 0 ||
+        hud_draw_text(renderer,line,x,y+36,1,right_edge,235U,235U,235U))
+        return -1;
+
+    total = stats->hits + stats->misses;
+    if (total > 0U) {
+        size_t hit_percent =
+            (size_t)((double)stats->hits * 100.0 / (double)total);
+        if (snprintf(line,sizeof(line),"HIT RATE %zu",hit_percent) < 0 ||
+            hud_draw_text(renderer,line,x,y+48,1,right_edge,140U,220U,165U))
+            return -1;
+    }
+    return 0;
+}
+
+int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
+             int window_width, int window_height, int active_filter,
+             const CacheSourceStats *cache_stats, int diagnostics_visible)
+{
+    HudLayout layout;
+    char status_text[96], frame_text[64], fps_text[32];
+    const char *direction_text, *filter_text = "ORIGINAL";
+    size_t frame_number;
+    int scale, index;
 
     if (renderer == NULL || playback == NULL || window_width <= 0 ||
         window_height <= 0 || playback->frame_count == 0 ||
-        playback->current_frame >= playback->frame_count || playback->fps == 0)
+        playback->current_frame >= playback->frame_count || playback->fps == 0 ||
+        active_filter < HUD_FILTER_NONE || active_filter > HUD_FILTER_CONTRAST)
         return -1;
 
-    if (snprintf(frame_text, sizeof(frame_text), "FRAME: %zu",
-                 playback->current_frame) < 0 ||
-        snprintf(fps_text, sizeof(fps_text), "FPS: %u",
-                 playback->fps) < 0)
-        return -1;
-
-    status_text = playback->playing ? "PLAY" : "PAUSE";
+    hud_build_layout(window_width,window_height,&layout);
     direction_text = playback->reverse ? "REVERSE" : "NORMAL";
-    longest_line = strlen(status_text) + 2U + strlen(direction_text);
-    if (strlen(frame_text) > longest_line)
-        longest_line = strlen(frame_text);
-    if (strlen(fps_text) > longest_line)
-        longest_line = strlen(fps_text);
+    if (active_filter == HUD_FILTER_GRAYSCALE) filter_text = "GRAYSCALE";
+    else if (active_filter == HUD_FILTER_NEGATIVE) filter_text = "NEGATIVE";
+    else if (active_filter == HUD_FILTER_CONTRAST) filter_text = "CONTRAST";
+    if (hud_fill(renderer,&layout.panel,18U,24U,36U) != 0) return -1;
 
-    panel_height = window_height / 6;
-    if (panel_height < 32)
-        panel_height = window_height < 32 ? window_height : 32;
-    if (panel_height > 144)
-        panel_height = 144;
-    panel_top = window_height - panel_height;
-
-    horizontal_margin = window_width / 60;
-    if (horizontal_margin < 2)
-        horizontal_margin = 2;
-    if (horizontal_margin * 2 >= window_width)
-        horizontal_margin = (window_width - 1) / 2;
-
-    vertical_margin = window_height / 80;
-    if (vertical_margin < 1)
-        vertical_margin = 1;
-    if (vertical_margin * 8 > panel_height)
-        vertical_margin = panel_height / 8;
-
-    minimum_dimension = window_width < window_height
-                            ? window_width
-                            : window_height;
-    scale = minimum_dimension / 240;
-    if (scale < 1)
-        scale = 1;
-    if (scale > 8)
-        scale = 8;
-    if (longest_line > 0U) {
-        int available_width = window_width - 2 * horizontal_margin;
-        int width_scale = available_width / (4 * (int)longest_line);
-        if (width_scale > 0 && scale > width_scale)
-            scale = width_scale;
-    }
-
-    progress_height = 2 * scale;
-    if (progress_height < 2)
-        progress_height = 2;
-    if (progress_height > panel_height)
-        progress_height = panel_height;
-    if (progress_height > window_height)
-        progress_height = window_height;
-    if (vertical_margin * 2 > panel_height - progress_height)
-        vertical_margin = (panel_height - progress_height) / 2;
-    progress_y = window_height - vertical_margin - progress_height;
-    text_x = horizontal_margin;
-    text_y = panel_top + vertical_margin;
-    text_bottom = progress_y - vertical_margin;
-
-    panel.x = 0;
-    panel.y = panel_top;
-    panel.w = window_width;
-    panel.h = panel_height;
-    if (hud_fill(renderer, &panel, 18U, 24U, 36U) != 0)
+    if (snprintf(status_text,sizeof(status_text),"%s %s",
+                 playback->playing ? "PLAY" : "PAUSE",direction_text) < 0)
         return -1;
+    frame_number = playback->current_frame + 1U;
+    if (snprintf(frame_text,sizeof(frame_text),"FRAME %zu OF %zu",
+                 frame_number,playback->frame_count) < 0 ||
+        snprintf(fps_text,sizeof(fps_text),"FPS %u FILTER %s",
+                 playback->fps,filter_text) < 0) return -1;
 
-    if (text_bottom - text_y >= 17 * scale) {
-        int direction_x =
-            text_x + ((int)strlen(status_text) + 2) * 4 * scale;
+    scale = window_height >= 600 ? 2 : 1;
+    if (hud_draw_text(renderer,status_text,12,layout.panel.y+5,scale,
+                      window_width-12,playback->playing ? 110U : 245U,
+                      playback->playing ? 220U : 205U,
+                      playback->playing ? 145U : 220U) != 0 ||
+        hud_draw_text(renderer,frame_text,150,layout.panel.y+5,scale,
+                      window_width-12,238U,238U,245U) != 0 ||
+        hud_draw_text(renderer,fps_text,window_width/2,layout.panel.y+5,scale,
+                      window_width-12,170U,195U,225U) != 0) return -1;
 
-        if (hud_draw_text(renderer, status_text, text_x, text_y, scale,
-                          window_width - horizontal_margin,
-                          playback->playing ? 90U : 255U,
-                          playback->playing ? 220U : 190U,
-                          playback->playing ? 130U : 90U) != 0 ||
-            hud_draw_text(renderer, direction_text, direction_x, text_y,
-                          scale, window_width - horizontal_margin,
-                          110U, 190U, 255U) != 0 ||
-            hud_draw_text(renderer, frame_text, text_x, text_y + 6 * scale,
-                          scale, window_width - horizontal_margin,
-                          245U, 245U, 245U) != 0 ||
-            hud_draw_text(renderer, fps_text, text_x, text_y + 12 * scale,
-                          scale, window_width - horizontal_margin,
-                          245U, 245U, 245U) != 0)
+    for (index=0; index<HUD_BUTTON_COUNT; ++index) {
+        int active = 0;
+        if (index == HUD_BUTTON_PLAY) active = playback->playing ? 1 : 0;
+        else if (index == HUD_BUTTON_REVERSE) active = playback->reverse ? 1 : 0;
+        else if (index == HUD_BUTTON_ORIGINAL) active = active_filter == HUD_FILTER_NONE;
+        else if (index == HUD_BUTTON_GRAYSCALE) active = active_filter == HUD_FILTER_GRAYSCALE;
+        else if (index == HUD_BUTTON_NEGATIVE) active = active_filter == HUD_FILTER_NEGATIVE;
+        else if (index == HUD_BUTTON_CONTRAST) active = active_filter == HUD_FILTER_CONTRAST;
+        else if (index == HUD_BUTTON_STATS) active = diagnostics_visible;
+        int hint_width = (int)strlen(HUD_BUTTON_HINTS[index]) * 4;
+        int hint_x = layout.buttons[index].x +
+                     (layout.buttons[index].w - hint_width) / 2;
+        int hint_y = layout.buttons[index].y + layout.buttons[index].h + 1;
+
+        if (hud_draw_button(renderer,index,&layout.buttons[index],active) != 0 ||
+            hud_draw_text(renderer,HUD_BUTTON_HINTS[index],hint_x,hint_y,1,
+                          layout.buttons[index].x + layout.buttons[index].w,
+                          170U,185U,205U) != 0)
             return -1;
     }
 
-    horizontal_margin = horizontal_margin < window_width / 2
-                            ? horizontal_margin
-                            : 0;
-    track_width = window_width - 2 * horizontal_margin;
-    if (track_width <= 0)
-        return 0;
-
-    if (playback->frame_count == 1U)
-        progress = 1.0;
-    else
-        progress = (double)playback->current_frame /
-                   (double)(playback->frame_count - 1U);
-    if (progress < 0.0 || progress > 1.0)
-        return -1;
-    progress_width = (int)(progress * (double)track_width);
-
-    progress_track.x = horizontal_margin;
-    progress_track.y = progress_y;
-    progress_track.w = track_width;
-    progress_track.h = progress_height;
-    if (hud_fill(renderer, &progress_track, 67U, 78U, 96U) != 0)
-        return -1;
-
-    if (progress_width > 0) {
-        progress_fill = progress_track;
-        progress_fill.w = progress_width;
-        if (hud_fill(renderer, &progress_fill, 75U, 170U, 250U) != 0)
+    if (hud_fill(renderer,&layout.progress,67U,78U,96U) != 0) return -1;
+    {
+        SDL_Rect fill = layout.progress;
+        double fraction = playback->frame_count == 1U ? 1.0 :
+            (double)playback->current_frame/(double)(playback->frame_count-1U);
+        fill.w = (int)(fraction*(double)layout.progress.w);
+        if (fill.w > 0 && hud_fill(renderer,&fill,75U,170U,250U) != 0)
             return -1;
     }
+    if (diagnostics_visible &&
+        hud_draw_stats(renderer,window_width,cache_stats) != 0) return -1;
+    return 0;
+}
 
+/* 1 = clique tratado; 0 = nenhum controle; -1 = erro na acao. */
+int hud_handle_mouse_click(int mouse_x, int mouse_y, int window_width,
+                           int window_height, PlaybackController *playback,
+                           int *active_filter, int *diagnostics_visible)
+{
+    HudLayout layout;
+    int index;
+    if (playback == NULL || active_filter == NULL || diagnostics_visible == NULL ||
+        window_width <= 0 || window_height <= 0) return -1;
+    hud_build_layout(window_width,window_height,&layout);
+
+    for (index=0; index<HUD_BUTTON_COUNT; ++index) {
+        if (!hud_point_in_rect(mouse_x,mouse_y,&layout.buttons[index]))
+            continue;
+        switch (index) {
+        case HUD_BUTTON_PREVIOUS: return pb_step(playback,-1) == 0 ? 1 : -1;
+        case HUD_BUTTON_PLAY: return pb_toggle(playback) == 0 ? 1 : -1;
+        case HUD_BUTTON_NEXT: return pb_step(playback,1) == 0 ? 1 : -1;
+        case HUD_BUTTON_REVERSE:
+            return pb_set_reverse(playback,!playback->reverse) == 0 ? 1 : -1;
+        case HUD_BUTTON_FPS_DOWN:
+            if (playback->fps == 60U) return pb_set_fps(playback,30U) == 0 ? 1 : -1;
+            if (playback->fps == 30U) return pb_set_fps(playback,15U) == 0 ? 1 : -1;
+            return pb_set_fps(playback,60U) == 0 ? 1 : -1;
+        case HUD_BUTTON_FPS_UP:
+            if (playback->fps == 15U) return pb_set_fps(playback,30U) == 0 ? 1 : -1;
+            if (playback->fps == 30U) return pb_set_fps(playback,60U) == 0 ? 1 : -1;
+            return pb_set_fps(playback,15U) == 0 ? 1 : -1;
+        case HUD_BUTTON_ORIGINAL: *active_filter=HUD_FILTER_NONE; return 1;
+        case HUD_BUTTON_GRAYSCALE: *active_filter=HUD_FILTER_GRAYSCALE; return 1;
+        case HUD_BUTTON_NEGATIVE: *active_filter=HUD_FILTER_NEGATIVE; return 1;
+        case HUD_BUTTON_CONTRAST: *active_filter=HUD_FILTER_CONTRAST; return 1;
+        case HUD_BUTTON_STATS: *diagnostics_visible=!*diagnostics_visible; return 1;
+        default: return -1;
+        }
+    }
+
+    if (hud_point_in_rect(mouse_x,mouse_y,&layout.progress_hit_area)) {
+        size_t target;
+        double fraction;
+        if (playback->frame_count == 0U || layout.progress.w <= 0) return -1;
+        fraction = (double)(mouse_x-layout.progress.x)/(double)layout.progress.w;
+        if (fraction < 0.0) fraction=0.0;
+        if (fraction > 1.0) fraction=1.0;
+        target = playback->frame_count == 1U ? 0U :
+            (size_t)(fraction*(double)(playback->frame_count-1U));
+        return pb_seek(playback,target) == 0 ? 1 : -1;
+    }
     return 0;
 }
