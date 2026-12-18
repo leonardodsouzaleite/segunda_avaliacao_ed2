@@ -41,7 +41,12 @@ static const uint8_t HUD_FONT[36][5] = {
     {5U,5U,2U,5U,5U},{5U,5U,2U,2U,2U},{7U,1U,2U,4U,7U}
 };
 static const uint8_t HUD_COLON[5] = {0U,2U,0U,2U,0U};
+static const uint8_t HUD_MINUS[5] = {0U,0U,7U,0U,0U};
+static const uint8_t HUD_PLUS[5] = {0U,2U,7U,2U,0U};
 static const uint8_t HUD_SPACE[5] = {0U,0U,0U,0U,0U};
+static const char *HUD_BUTTON_HINTS[HUD_BUTTON_COUNT] = {
+    "LEFT", "SPACE", "RGHT", "R", "-", "+", "0", "1", "2", "3", "I"
+};
 
 static const uint8_t *hud_glyph(char character)
 {
@@ -51,6 +56,10 @@ static const uint8_t *hud_glyph(char character)
         return HUD_FONT[10U + (size_t)(character - 'A')];
     if (character == ':')
         return HUD_COLON;
+    if (character == '-')
+        return HUD_MINUS;
+    if (character == '+')
+        return HUD_PLUS;
     return HUD_SPACE;
 }
 
@@ -370,7 +379,15 @@ int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
         else if (index == HUD_BUTTON_NEGATIVE) active = active_filter == HUD_FILTER_NEGATIVE;
         else if (index == HUD_BUTTON_CONTRAST) active = active_filter == HUD_FILTER_CONTRAST;
         else if (index == HUD_BUTTON_STATS) active = diagnostics_visible;
-        if (hud_draw_button(renderer,index,&layout.buttons[index],active) != 0)
+        int hint_width = (int)strlen(HUD_BUTTON_HINTS[index]) * 4;
+        int hint_x = layout.buttons[index].x +
+                     (layout.buttons[index].w - hint_width) / 2;
+        int hint_y = layout.buttons[index].y + layout.buttons[index].h + 1;
+
+        if (hud_draw_button(renderer,index,&layout.buttons[index],active) != 0 ||
+            hud_draw_text(renderer,HUD_BUTTON_HINTS[index],hint_x,hint_y,1,
+                          layout.buttons[index].x + layout.buttons[index].w,
+                          170U,185U,205U) != 0)
             return -1;
     }
 
