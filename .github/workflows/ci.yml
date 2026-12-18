@@ -20,5 +20,7 @@ jobs:
         run: make
       - name: Run tests
         run: make test
+      - name: Verify configurable synthetic video
+        run: make test-video WIDTH=128 HEIGHT=96 FRAMES=5
       - name: Run sanitizer build and tests
         run: make debug
