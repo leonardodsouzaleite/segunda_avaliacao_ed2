@@ -26,11 +26,11 @@ static int parse_size(const char *text, size_t *value)
     return 1;
 }
 
-static int file_has_expected_size(const char *path, off_t expected)
+static int file_has_minimum_size(const char *path, off_t minimum)
 {
     struct stat info;
     return path != NULL && stat(path, &info) == 0 &&
-           S_ISREG(info.st_mode) && info.st_size == expected;
+           S_ISREG(info.st_mode) && info.st_size >= minimum;
 }
 
 static int key_exists(BMais *tree, int key)
