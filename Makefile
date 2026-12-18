@@ -67,6 +67,7 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-mock-source"; \
 	"$(BUILD_DIR)/test-cache-source"; \
 	"$(BUILD_DIR)/test-filters"; \
+	"$(BUILD_DIR)/test-hud-controls"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
 	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
 
