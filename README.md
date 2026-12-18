@@ -77,13 +77,16 @@ make video-info DATA=dados_reais/arquivo.dat ROOT=dados_reais/raizABM.dat WIDTH=
 A ferramenta procura a maior chave da árvore B+ por busca binária. Como o
 enunciado garante que as chaves começam em zero e são sequenciais, ela calcula
 o número de blocos e divide pelo número de blocos necessários para formar um
-frame completo. O arquivo da raiz precisa ter exatamente `sizeof(int)` bytes
-(4 bytes nas plataformas usuais). A ferramenta não extrai nem modifica o vídeo.
+frame completo. O arquivo da raiz precisa ter pelo menos `sizeof(int)` bytes
+(4 bytes nas plataformas usuais), pois a biblioteca lê o índice da raiz no
+início do arquivo. Se houver bytes adicionais, a ferramenta emite um aviso:
+a implementação B+ utiliza somente os primeiros 4 bytes. A ferramenta não
+extrai nem modifica o vídeo.
 
 O resultado informa `Quantidade de frames`. Anote esse número para o próximo
-passo. Se a ferramenta informar erro no arquivo da raiz, confira se
-`raizABM.dat` é realmente o pequeno arquivo de índice da raiz enviado junto
-com `arquivo.dat`; não tente abrir um arquivo de vários gigabytes como raiz.
+passo. Caso `raizABM.dat` tenha vários gigabytes, confira se esse é mesmo o
+arquivo de índice da raiz enviado pelo professor: o formato usado pela
+implementação grava apenas um inteiro nesse arquivo.
 
 ## 5. Executar o vídeo diretamente da árvore B+
 
