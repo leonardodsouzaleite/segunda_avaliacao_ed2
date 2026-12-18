@@ -1,10 +1,12 @@
 #include "frame_source.h"
+#include "filters.h"
 #include "playback.h"
 
 #include <SDL2/SDL.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 int hud_draw(SDL_Renderer *renderer,
              const PlaybackController *playback,
@@ -13,14 +15,23 @@ int hud_draw(SDL_Renderer *renderer,
 
 int player_app_run(FrameSource *source, PlaybackController *playback)
 {
+    enum {
+        PLAYER_FILTER_NONE,
+        PLAYER_FILTER_GRAYSCALE,
+        PLAYER_FILTER_NEGATIVE,
+        PLAYER_FILTER_CONTRAST
+    };
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
     SDL_Texture *texture = NULL;
     const uint8_t *frame = NULL;
+    uint8_t *filtered_frame = NULL;
     size_t current_frame = SIZE_MAX;
     size_t expected_size = 0;
     size_t y_size;
     uint32_t previous_ticks;
+    int active_filter = PLAYER_FILTER_NONE;
+    int filter_changed = 0;
     int running = 1;
     int result = -1;
 
@@ -40,6 +51,12 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return -1;
+    }
+
+    filtered_frame = (uint8_t *)malloc(source->frame_size);
+    if (filtered_frame == NULL) {
+        fprintf(stderr, "Nao foi possivel alocar o buffer para filtros.\n");
+        goto cleanup;
     }
 
     window = SDL_CreateWindow(
@@ -133,6 +150,22 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                         break;
                     }
                     break;
+                case SDLK_1:
+                    active_filter = PLAYER_FILTER_GRAYSCALE;
+                    filter_changed = 1;
+                    break;
+                case SDLK_2:
+                    active_filter = PLAYER_FILTER_NEGATIVE;
+                    filter_changed = 1;
+                    break;
+                case SDLK_3:
+                    active_filter = PLAYER_FILTER_CONTRAST;
+                    filter_changed = 1;
+                    break;
+                case SDLK_0:
+                    active_filter = PLAYER_FILTER_NONE;
+                    filter_changed = 1;
+                    break;
                 default:
                     break;
                 }
@@ -149,7 +182,8 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 if (key == SDLK_SPACE || key == SDLK_LEFT || key == SDLK_RIGHT ||
                     key == SDLK_r || key == SDLK_PLUS || key == SDLK_EQUALS ||
                     key == SDLK_KP_PLUS || key == SDLK_MINUS ||
-                    key == SDLK_KP_MINUS)
+                    key == SDLK_KP_MINUS || key == SDLK_1 || key == SDLK_2 ||
+                    key == SDLK_3 || key == SDLK_0)
                     previous_ticks = SDL_GetTicks();
             }
         }
@@ -166,7 +200,8 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
             goto cleanup;
         }
 
-        if (next_frame != current_frame) {
+        if (next_frame != current_frame || filter_changed) {
+            const uint8_t *display_frame;
             const uint8_t *y_plane;
             const uint8_t *u_plane;
             const uint8_t *v_plane;
@@ -176,8 +211,40 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 goto cleanup;
             }
 
-            y_plane = frame;
-            u_plane = frame + y_size;
+            display_frame = frame;
+            if (active_filter != PLAYER_FILTER_NONE) {
+                int filter_result;
+
+                switch (active_filter) {
+                case PLAYER_FILTER_GRAYSCALE:
+                    filter_result = filt_grayscale_yuv420p(
+                        frame, filtered_frame, source->frame_size,
+                        source->width, source->height);
+                    break;
+                case PLAYER_FILTER_NEGATIVE:
+                    filter_result = filt_negative_yuv420p(
+                        frame, filtered_frame, source->frame_size,
+                        source->width, source->height);
+                    break;
+                case PLAYER_FILTER_CONTRAST:
+                    filter_result = filt_contrast_yuv420p(
+                        frame, filtered_frame, source->frame_size,
+                        source->width, source->height, 1.5f);
+                    break;
+                default:
+                    filter_result = -1;
+                    break;
+                }
+
+                if (filter_result < 0) {
+                    fprintf(stderr, "Falha ao aplicar o filtro selecionado.\n");
+                    goto cleanup;
+                }
+                display_frame = filtered_frame;
+            }
+
+            y_plane = display_frame;
+            u_plane = display_frame + y_size;
             v_plane = u_plane + y_size / 4U;
 
             if (SDL_UpdateYUVTexture(
@@ -185,9 +252,13 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                     y_plane, (int)source->width,
                     u_plane, (int)(source->width / 2U),
                     v_plane, (int)(source->width / 2U)) != 0) {
+                int release_result;
+
                 fprintf(stderr, "SDL_UpdateYUVTexture: %s\n", SDL_GetError());
-                frame_source_release(source, frame);
+                release_result = frame_source_release(source, frame);
                 frame = NULL;
+                if (release_result != 0)
+                    fprintf(stderr, "Falha ao liberar o frame adquirido.\n");
                 goto cleanup;
             }
 
@@ -198,6 +269,7 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
             }
             frame = NULL;
             current_frame = next_frame;
+            filter_changed = 0;
         }
 
         if (SDL_RenderClear(renderer) != 0 ||
@@ -222,8 +294,11 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     result = 0;
 
 cleanup:
-    if (frame != NULL)
-        frame_source_release(source, frame);
+    if (frame != NULL && frame_source_release(source, frame) != 0) {
+        fprintf(stderr, "Falha ao liberar o frame adquirido no cleanup.\n");
+        result = -1;
+    }
+    free(filtered_frame);
     if (texture != NULL)
         SDL_DestroyTexture(texture);
     if (renderer != NULL)
