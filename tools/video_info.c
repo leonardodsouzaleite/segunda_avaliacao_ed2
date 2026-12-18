@@ -127,16 +127,24 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    if (!file_has_expected_size(root_path, (off_t)sizeof(int))) {
+    if (!file_has_minimum_size(root_path, (off_t)sizeof(int))) {
         struct stat root_info;
         if (stat(root_path, &root_info) == 0) {
             fprintf(stderr,
-                    "Erro: %s tem %lld bytes; a biblioteca B+ espera exatamente %zu bytes no arquivo da raiz.\n",
+                    "Erro: %s tem %lld bytes; sao necessarios pelo menos %zu bytes para ler o indice da raiz.\\n",
                     root_path, (long long)root_info.st_size, sizeof(int));
         } else {
-            fprintf(stderr, "Erro: arquivo da raiz inexistente: %s\n", root_path);
+            fprintf(stderr, "Erro: arquivo da raiz inexistente: %s\\n", root_path);
         }
         return EXIT_FAILURE;
+    } else {
+        struct stat root_info;
+        if (stat(root_path, &root_info) == 0 &&
+            root_info.st_size > (off_t)sizeof(int)) {
+            fprintf(stderr,
+                    "Aviso: o arquivo da raiz tem %lld bytes; a implementacao B+ le apenas os primeiros %zu bytes.\\n",
+                    (long long)root_info.st_size, sizeof(int));
+        }
     }
 
     if (!bmais_abrir(&tree, data_path, root_path)) {
