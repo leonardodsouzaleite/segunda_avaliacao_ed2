@@ -15,14 +15,19 @@ int hud_draw(SDL_Renderer *renderer,
              int window_height,
              int active_filter,
              const CacheSourceStats *cache_stats,
-             int diagnostics_visible);
+             int diagnostics_visible,
+             int source_available,
+             int source_is_yuv);
 int hud_handle_mouse_click(int mouse_x, int mouse_y,
                            int window_width, int window_height,
                            PlaybackController *playback,
                            int *active_filter,
-                           int *diagnostics_visible);
+                           int *diagnostics_visible,
+                           int source_available,
+                           int *source_is_yuv);
 
-int player_app_run(FrameSource *source, PlaybackController *playback)
+int player_app_run(FrameSource *source, FrameSource *alternate_source,
+                   PlaybackController *playback)
 {
     enum {
         PLAYER_FILTER_NONE,
@@ -34,6 +39,7 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     SDL_Renderer *renderer = NULL;
     SDL_Texture *texture = NULL;
     const uint8_t *frame = NULL;
+    FrameSource *active_source = source;
     uint8_t *filtered_frame = NULL;
     size_t current_frame = SIZE_MAX;
     size_t expected_size = 0;
@@ -42,18 +48,24 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     int active_filter = PLAYER_FILTER_NONE;
     int filter_changed = 0;
     int diagnostics_visible = 0;
+    int source_is_yuv = 0;
     int running = 1;
     int result = -1;
 
     if (source == NULL || playback == NULL || source->ops == NULL ||
-        source->width == 0 || source->height == 0 ||
+        active_source->width == 0 || active_source->height == 0 ||
         source->width > INT_MAX || source->height > INT_MAX ||
         source->frame_count == 0 ||
         source->frame_count == FRAME_SOURCE_UNKNOWN_COUNT ||
         frame_source_yuv420p_size(source->width, source->height,
                                   &expected_size) != 0 ||
-        source->frame_size != expected_size ||
-        playback->frame_count != source->frame_count)
+        active_source->frame_size != expected_size ||
+        playback->frame_count != source->frame_count ||
+        (alternate_source != NULL &&
+         (alternate_source->ops == NULL || alternate_source->width != source->width ||
+          alternate_source->height != source->height ||
+          alternate_source->frame_count != source->frame_count ||
+          alternate_source->frame_size != source->frame_size)))
         return -1;
 
     y_size = source->width * source->height;
@@ -179,6 +191,13 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 case SDLK_i:
                     diagnostics_visible = !diagnostics_visible;
                     break;
+                case SDLK_TAB:
+                    if (alternate_source != NULL) {
+                        source_is_yuv = !source_is_yuv;
+                        active_source = source_is_yuv ? alternate_source : source;
+                        current_frame = SIZE_MAX;
+                    }
+                    break;
                 default:
                     break;
                 }
@@ -196,7 +215,8 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                     key == SDLK_r || key == SDLK_PLUS || key == SDLK_EQUALS ||
                     key == SDLK_KP_PLUS || key == SDLK_MINUS ||
                     key == SDLK_KP_MINUS || key == SDLK_1 || key == SDLK_2 ||
-                    key == SDLK_3 || key == SDLK_0 || key == SDLK_i)
+                    key == SDLK_3 || key == SDLK_0 || key == SDLK_i ||
+                    (key == SDLK_TAB && alternate_source != NULL))
                     previous_ticks = SDL_GetTicks();
             } else if (event.type == SDL_MOUSEBUTTONDOWN &&
                        event.button.button == SDL_BUTTON_LEFT) {
@@ -204,10 +224,12 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 int window_height;
                 int click_result;
                 int previous_filter = active_filter;
+                int previous_source_is_yuv = source_is_yuv;
                 SDL_GetWindowSize(window, &window_width, &window_height);
                 click_result = hud_handle_mouse_click(
                     event.button.x, event.button.y, window_width, window_height,
-                    playback, &active_filter, &diagnostics_visible);
+                    playback, &active_filter, &diagnostics_visible,
+                    alternate_source != NULL, &source_is_yuv);
                 if (click_result < 0) {
                     fprintf(stderr, "Falha ao processar controle do mouse.\n");
                     goto cleanup;
@@ -215,6 +237,10 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 if (click_result > 0) {
                     if (previous_filter != active_filter)
                         filter_changed = 1;
+                    if (previous_source_is_yuv != source_is_yuv) {
+                        active_source = source_is_yuv ? alternate_source : source;
+                        current_frame = SIZE_MAX;
+                    }
                     previous_ticks = SDL_GetTicks();
                 }
             }
@@ -238,7 +264,7 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
             const uint8_t *u_plane;
             const uint8_t *v_plane;
 
-            if (frame_source_acquire(source, next_frame, &frame) != 0) {
+            if (frame_source_acquire(active_source, next_frame, &frame) != 0) {
                 fprintf(stderr, "Falha ao adquirir o frame %zu.\n", next_frame);
                 goto cleanup;
             }
@@ -287,14 +313,14 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
                 int release_result;
 
                 fprintf(stderr, "SDL_UpdateYUVTexture: %s\n", SDL_GetError());
-                release_result = frame_source_release(source, frame);
+                release_result = frame_source_release(active_source, frame);
                 frame = NULL;
                 if (release_result != 0)
                     fprintf(stderr, "Falha ao liberar o frame adquirido.\n");
                 goto cleanup;
             }
 
-            if (frame_source_release(source, frame) != 0) {
+            if (frame_source_release(active_source, frame) != 0) {
                 frame = NULL;
                 fprintf(stderr, "Falha ao liberar o frame adquirido.\n");
                 goto cleanup;
@@ -317,10 +343,11 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
             CacheSourceStats cache_stats;
             const CacheSourceStats *stats_pointer = NULL;
 
-            if (cache_source_get_stats(source, &cache_stats) == 0)
+            if (cache_source_get_stats(active_source, &cache_stats) == 0)
                 stats_pointer = &cache_stats;
             if (hud_draw(renderer, playback, window_width, window_height,
-                         active_filter, stats_pointer, diagnostics_visible) != 0) {
+                         active_filter, stats_pointer, diagnostics_visible,
+                         alternate_source != NULL, source_is_yuv) != 0) {
                 fprintf(stderr, "Falha ao desenhar o HUD: %s\n", SDL_GetError());
                 goto cleanup;
             }
@@ -332,7 +359,7 @@ int player_app_run(FrameSource *source, PlaybackController *playback)
     result = 0;
 
 cleanup:
-    if (frame != NULL && frame_source_release(source, frame) != 0) {
+    if (frame != NULL && frame_source_release(active_source, frame) != 0) {
         fprintf(stderr, "Falha ao liberar o frame adquirido no cleanup.\n");
         result = -1;
     }
