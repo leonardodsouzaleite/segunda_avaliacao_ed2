@@ -276,18 +276,18 @@ int player_app_run(FrameSource *source, FrameSource *alternate_source,
                 switch (active_filter) {
                 case PLAYER_FILTER_GRAYSCALE:
                     filter_result = filt_grayscale_yuv420p(
-                        frame, filtered_frame, source->frame_size,
-                        source->width, source->height);
+                        frame, filtered_frame, active_source->frame_size,
+                        active_source->width, active_source->height);
                     break;
                 case PLAYER_FILTER_NEGATIVE:
                     filter_result = filt_negative_yuv420p(
-                        frame, filtered_frame, source->frame_size,
-                        source->width, source->height);
+                        frame, filtered_frame, active_source->frame_size,
+                        active_source->width, active_source->height);
                     break;
                 case PLAYER_FILTER_CONTRAST:
                     filter_result = filt_contrast_yuv420p(
-                        frame, filtered_frame, source->frame_size,
-                        source->width, source->height, 1.5f);
+                        frame, filtered_frame, active_source->frame_size,
+                        active_source->width, active_source->height, 1.5f);
                     break;
                 default:
                     filter_result = -1;
@@ -307,9 +307,9 @@ int player_app_run(FrameSource *source, FrameSource *alternate_source,
 
             if (SDL_UpdateYUVTexture(
                     texture, NULL,
-                    y_plane, (int)source->width,
-                    u_plane, (int)(source->width / 2U),
-                    v_plane, (int)(source->width / 2U)) != 0) {
+                    y_plane, (int)active_source->width,
+                    u_plane, (int)(active_source->width / 2U),
+                    v_plane, (int)(active_source->width / 2U)) != 0) {
                 int release_result;
 
                 fprintf(stderr, "SDL_UpdateYUVTexture: %s\n", SDL_GetError());
