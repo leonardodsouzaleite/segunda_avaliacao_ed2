@@ -171,16 +171,37 @@ conjunto sintético:
   128 96 180
 ```
 
-## Controles do player
+## 7. Comandos principais do Makefile
 
-| Ação | Teclado | Mouse |
-|---|---|---|
-| Frame anterior / próximo | Setas esquerda/direita | Botões de navegação |
-| Play / pause | Espaço | Botão central |
-| Reprodução reversa | R | Botão de reverso |
-| Diminuir / aumentar FPS | - / + | Botões - / + |
-| Original / P&B / negativo / contraste | 0 / 1 / 2 / 3 | Botões de filtro |
-| Estatísticas do cache | I | Botão de diagnóstico |
-| Alternar árvore B+ / YUV | Tab | Botão SRC (quando um YUV é fornecido) |
-| Buscar um frame | — | Clique na barra de progresso |
-| Sair | Esc | Fechar a janela |
+| Comando | Função |
+|---|---|
+| `make` | Compila os programas. |
+| `make test` | Executa os testes automatizados. |
+| `make video-info` | Inspeciona os dados e identifica a quantidade de frames. Requer os parâmetros `DATA`, `ROOT`, `WIDTH` e `HEIGHT`. |
+| `make extract-real` | Extrai o vídeo da árvore B+ para um arquivo YUV. Requer os parâmetros `DATA`, `ROOT`, `WIDTH`, `HEIGHT`, `FRAMES` e `OUTPUT`. |
+| `make debug` | Compila e executa os testes com AddressSanitizer e UndefinedBehaviorSanitizer. |
+| `make clean` | Remove os arquivos de compilação da pasta `build/`. |
+
+**Atenção:** `make clean` remove somente os arquivos de compilação de `build/`.
+Mantenha os arquivos reais do professor e o YUV extraído em `dados_reais/`.
+
+## 8. Controles do player
+
+| Tecla | Função |
+|---|---|
+| Espaço | Play / pause |
+| ← | Frame anterior |
+| → | Próximo frame |
+| R | Reprodução reversa |
+| + | Aumentar FPS |
+| - | Diminuir FPS |
+| 0 | Imagem original |
+| 1 | Escala de cinza |
+| 2 | Negativo |
+| 3 | Contraste |
+| I | Estatísticas do cache |
+| TAB | Alternar entre B+ e YUV (quando um arquivo YUV é fornecido) |
+| ESC | Sair |
+
+Também é possível utilizar os botões do HUD com o mouse e clicar na barra
+de progresso para buscar um frame específico.
