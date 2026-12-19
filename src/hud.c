@@ -433,7 +433,7 @@ int hud_handle_mouse_click(int mouse_x, int mouse_y, int window_width,
         window_width <= 0 || window_height <= 0) return -1;
     hud_build_layout(window_width,window_height,source_available,&layout);
 
-    for (index=0; index<HUD_BUTTON_COUNT; ++index) {
+    for (index=0; index<layout.button_count; ++index) {
         if (!hud_point_in_rect(mouse_x,mouse_y,&layout.buttons[index]))
             continue;
         switch (index) {
