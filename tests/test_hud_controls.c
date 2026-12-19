@@ -46,27 +46,36 @@ int main(void)
     assert(playback.playing == false);
 
     /* Previous/next frame, including wrap at the beginning. */
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 0) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 0) == 1);
     assert(playback.current_frame == 9U);
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 2) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 2) == 1);
     assert(playback.current_frame == 0U);
 
     /* Reverse and FPS controls. */
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 3) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 3) == 1);
     assert(playback.reverse == true);
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 4) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 4) == 1);
     assert(playback.fps == 15U);
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 5) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 5) == 1);
     assert(playback.fps == 30U);
 
     /* Filter buttons and the original-frame button. */
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 7) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 7) == 1);
     assert(active_filter == 1);
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 8) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 8) == 1);
     assert(active_filter == 2);
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 9) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 9) == 1);
     assert(active_filter == 3);
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 6) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 6) == 1);
     assert(active_filter == 0);
 
     /* Seletor entre a arvore B+ e o arquivo YUV. */
@@ -78,7 +87,8 @@ int main(void)
     assert(source_is_yuv == 0);
 
     /* Cache statistics panel toggle. */
-    assert(click_button(&playback, &active_filter, &diagnostics_visible, 10) == 1);
+    assert(click_button(&playback, &active_filter, &diagnostics_visible,
+                        &source_is_yuv, 10) == 1);
     assert(diagnostics_visible == 1);
 
     /* Timeline click seeks to approximately the middle frame. */
@@ -94,6 +104,6 @@ int main(void)
                                   &diagnostics_visible, 1,
                                   &source_is_yuv) == 0);
 
-    puts("PASS: mouse HUD controls, filters, FPS, reverse, stats and timeline.");
+    puts("PASS: controles do HUD, filtros, FPS, reverso, cache, origem e timeline.");
     return 0;
 }
