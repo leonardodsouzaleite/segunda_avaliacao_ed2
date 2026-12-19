@@ -88,22 +88,62 @@ passo. Caso `raizABM.dat` tenha vários gigabytes, confira se esse é mesmo o
 arquivo de índice da raiz enviado pelo professor: o formato usado pela
 implementação grava apenas um inteiro nesse arquivo.
 
-## 5. Executar o vídeo diretamente da árvore B+
+## 5. Alternar entre a árvore B+ e um arquivo YUV
 
-Compile (se necessário) e execute o player, substituindo `NUMERO_DE_FRAMES`
-pelo número informado pela ferramenta anterior:
+O player continua iniciando pela árvore B+ por padrão. Também é possível
+fornecer um arquivo YUV420p extraído da mesma árvore e alternar a fonte durante
+a reprodução pelo HUD.
+
+### 5.1. Extrair o YUV da árvore B+
+
+O comando abaixo recupera os 300 frames informados pelo inspetor e grava um
+arquivo separado. O destino não pode existir: a ferramenta de extração recusa
+sobrescrever arquivos existentes.
+
+```bash
+make extract-real \
+  DATA=dados_reais/arquivo.dat \
+  ROOT=dados_reais/raizABM.dat \
+  WIDTH=3840 HEIGHT=2160 FRAMES=300 \
+  OUTPUT=dados_reais/video_recuperado.yuv
+```
+
+Essa etapa lê a árvore B+ e cria `dados_reais/video_recuperado.yuv`. Ela não
+altera os dois arquivos originais do professor.
+
+### 5.2. Abrir o player com as duas fontes disponíveis
 
 ```bash
 make player-bplus-demo
 ./build/player-bplus-demo \
   dados_reais/arquivo.dat \
   dados_reais/raizABM.dat \
-  3840 2160 NUMERO_DE_FRAMES
+  3840 2160 300 \
+  dados_reais/video_recuperado.yuv
 ```
 
-O player lê os frames diretamente da árvore B+ e usa cache em memória. Ele
-não precisa de um arquivo YUV previamente extraído. A taxa original indicada
-pelo enunciado é 30 FPS; os controles do player permitem alterar a velocidade
+O player começa pela árvore B+. Quando o caminho do YUV é informado, o HUD
+mostra o botão `SRC` (atalho `TAB`), que alterna entre:
+
+- **B+**: busca os blocos diretamente na árvore B+.
+- **YUV**: lê os frames do arquivo `.yuv` já extraído.
+
+O HUD identifica a fonte ativa no indicador `SRC B+` ou `SRC YUV`. A posição
+atual do vídeo, os filtros, a navegação e a taxa de reprodução são preservados
+ao alternar. Cada fonte possui seu próprio cache.
+
+Para iniciar somente com a árvore B+, mantenha o comando antigo e omita o
+último argumento:
+
+```bash
+./build/player-bplus-demo \
+  dados_reais/arquivo.dat \
+  dados_reais/raizABM.dat \
+  3840 2160 300
+```
+
+Nesse modo, o botão de alternância não aparece. A taxa original indicada pelo
+enunciado é 30 FPS; os controles do player permitem alterar a velocidade
 durante a execução.
 
 ## 6. Testes sintéticos (opcional)
@@ -141,5 +181,6 @@ conjunto sintético:
 | Diminuir / aumentar FPS | - / + | Botões - / + |
 | Original / P&B / negativo / contraste | 0 / 1 / 2 / 3 | Botões de filtro |
 | Estatísticas do cache | I | Botão de diagnóstico |
+| Alternar árvore B+ / YUV | Tab | Botão SRC (quando um YUV é fornecido) |
 | Buscar um frame | — | Clique na barra de progresso |
 | Sair | Esc | Fechar a janela |
