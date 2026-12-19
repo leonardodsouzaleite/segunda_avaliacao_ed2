@@ -181,5 +181,6 @@ conjunto sintético:
 | Diminuir / aumentar FPS | - / + | Botões - / + |
 | Original / P&B / negativo / contraste | 0 / 1 / 2 / 3 | Botões de filtro |
 | Estatísticas do cache | I | Botão de diagnóstico |
+| Alternar árvore B+ / YUV | Tab | Botão SRC (quando um YUV é fornecido) |
 | Buscar um frame | — | Clique na barra de progresso |
 | Sair | Esc | Fechar a janela |
