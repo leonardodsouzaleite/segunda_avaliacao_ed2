@@ -21,7 +21,8 @@ TEST_BINS = $(BUILD_DIR)/video-info \
             $(BUILD_DIR)/test-cache-source \
             $(BUILD_DIR)/test-filters \
             $(BUILD_DIR)/test-hud-controls \
-            $(BUILD_DIR)/test-yuv-source
+            $(BUILD_DIR)/test-yuv-source \
+            $(BUILD_DIR)/test-source-compare
 
 ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
@@ -49,6 +50,9 @@ $(BUILD_DIR)/extract: tools/extract.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c 
 
 $(BUILD_DIR)/test-yuv-source: tests/test_yuv_source.c src/yuv_source.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/yuv_source.c tests/test_yuv_source.c
+
+$(BUILD_DIR)/test-source-compare: tests/test_source_compare.c src/bplus_source.c src/yuv_source.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/bplus_source.c src/yuv_source.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c tests/test_source_compare.c
 
 $(BUILD_DIR)/test-bplus-s02: docs/bplus_spike_teste.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $<
@@ -95,6 +99,7 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-yuv-source"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
 	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
+	@./$(BUILD_DIR)/test-source-compare "$(BUILD_DIR)/sample_tree.dat" "$(BUILD_DIR)/sample_root.dat" "$(BUILD_DIR)/sample_extracted.yuv" 64 48 3
 	@./$(BUILD_DIR)/video-info "$(BUILD_DIR)/sample_tree.dat" "$(BUILD_DIR)/sample_root.dat" 64 48 | \
 		grep -q '^Quantidade de frames: 3$$' && echo "PASS: video-info identificou 3 frames."
 test-video:
