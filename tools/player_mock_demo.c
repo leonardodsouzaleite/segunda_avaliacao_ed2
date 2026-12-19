@@ -3,7 +3,8 @@
 
 #include <stdio.h>
 
-int player_app_run(FrameSource *source, PlaybackController *playback);
+int player_app_run(FrameSource *source, FrameSource *alternate_source,
+                   PlaybackController *playback);
 
 int main(void)
 {
@@ -28,7 +29,7 @@ int main(void)
     puts("Controles: ESPACO = play/pause | SETAS = navegar | R = reverso | "
          "+/- = FPS | 1/2/3 = filtros | 0 = original | I = diagnostico | "
          "clique nos icones para controlar");
-    result = player_app_run(source, &playback);
+    result = player_app_run(source, NULL, &playback);
     frame_source_destroy(source);
     return result == 0 ? 0 : 1;
 }
