@@ -1,6 +1,7 @@
 #include "bplus_source.h"
 #include "cache_source.h"
 #include "playback.h"
+#include "yuv_source.h"
 
 #include <errno.h>
 #include <inttypes.h>
@@ -10,12 +11,13 @@
 
 #define PLAYER_CACHE_CAPACITY 12U
 
-int player_app_run(FrameSource *source, PlaybackController *playback);
+int player_app_run(FrameSource *source, FrameSource *alternate_source,
+                   PlaybackController *playback);
 
 static void print_usage(const char *program_name)
 {
     fprintf(stderr,
-            "Uso: %s <dados.dat> <raiz.dat> <largura> <altura> <frames>\n",
+            "Uso: %s <dados.dat> <raiz.dat> <largura> <altura> <frames> [video.yuv]\n",
             program_name);
 }
 
@@ -49,11 +51,14 @@ int main(int argc, char **argv)
     size_t height;
     size_t frame_count;
     size_t frame_size;
-    FrameSource *source = NULL;
+    FrameSource *bplus_raw = NULL;
+    FrameSource *bplus_cached = NULL;
+    FrameSource *yuv_raw = NULL;
+    FrameSource *yuv_cached = NULL;
     PlaybackController playback;
     int result = EXIT_FAILURE;
 
-    if (argc != 6) {
+    if (argc != 6 && argc != 7) {
         print_usage(argv[0]);
         return EXIT_FAILURE;
     }
@@ -85,22 +90,37 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    source = bplus_source_create(argv[1], argv[2], width, height, frame_count);
-    if (source == NULL) {
+    bplus_raw = bplus_source_create(argv[1], argv[2], width, height, frame_count);
+    if (bplus_raw == NULL) {
         fprintf(stderr,
                 "Erro: nao foi possivel criar a fonte B+; verifique os arquivos "
                 "e a quantidade de frames.\n");
         goto cleanup;
     }
 
-    {
-        FrameSource *cached_source = cache_source_create(
-            source, PLAYER_CACHE_CAPACITY);
-        if (cached_source == NULL) {
-            fprintf(stderr, "Erro: nao foi possivel inicializar o cache.\n");
+    bplus_cached = cache_source_create(bplus_raw, PLAYER_CACHE_CAPACITY);
+    if (bplus_cached == NULL) {
+        fprintf(stderr, "Erro: nao foi possivel inicializar o cache da arvore B+.\n");
+        goto cleanup;
+    }
+    bplus_raw = NULL; /* O cache assumiu a propriedade da fonte B+. */
+
+    if (argc == 7) {
+        yuv_raw = yuv_source_create(argv[6], width, height, frame_count);
+        if (yuv_raw == NULL) {
+            fprintf(stderr,
+                    "Erro: nao foi possivel abrir o YUV. Confira se o arquivo "
+                    "tem exatamente %zu bytes e corresponde a %zu frames.\n",
+                    frame_size * frame_count, frame_count);
             goto cleanup;
         }
-        source = cached_source;
+
+        yuv_cached = cache_source_create(yuv_raw, PLAYER_CACHE_CAPACITY);
+        if (yuv_cached == NULL) {
+            fprintf(stderr, "Erro: nao foi possivel inicializar o cache do YUV.\n");
+            goto cleanup;
+        }
+        yuv_raw = NULL; /* O cache assumiu a propriedade da fonte YUV. */
     }
 
     if (pb_init(&playback, frame_count, PB_DEFAULT_FPS) != 0) {
@@ -108,12 +128,23 @@ int main(int argc, char **argv)
         goto cleanup;
     }
 
-    puts("Controles: ESPACO = play/pause | SETAS = navegar | R = reverso | "
-         "+/- = FPS | 1/2/3 = filtros | 0 = original | I = diagnostico | "
-         "clique nos icones para controlar");
-    result = player_app_run(source, &playback) == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+    if (yuv_cached != NULL) {
+        puts("Controles: ESPACO = play/pause | SETAS = navegar | R = reverso | "
+             "+/- = FPS | TAB ou botao SRC = alternar B+/YUV | "
+             "1/2/3 = filtros | 0 = original | I = diagnostico");
+    } else {
+        puts("Controles: ESPACO = play/pause | SETAS = navegar | R = reverso | "
+             "+/- = FPS | 1/2/3 = filtros | 0 = original | I = diagnostico");
+        puts("Dica: informe um arquivo YUV ao iniciar para habilitar o seletor SRC no HUD.");
+    }
+
+    result = player_app_run(bplus_cached, yuv_cached, &playback) == 0
+                 ? EXIT_SUCCESS : EXIT_FAILURE;
 
 cleanup:
-    frame_source_destroy(source);
+    frame_source_destroy(yuv_cached);
+    frame_source_destroy(yuv_raw);
+    frame_source_destroy(bplus_cached);
+    frame_source_destroy(bplus_raw);
     return result;
 }
