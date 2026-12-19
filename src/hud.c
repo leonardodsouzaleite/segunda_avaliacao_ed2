@@ -16,7 +16,8 @@ enum {
     HUD_BUTTON_PREVIOUS = 0, HUD_BUTTON_PLAY, HUD_BUTTON_NEXT,
     HUD_BUTTON_REVERSE, HUD_BUTTON_FPS_DOWN, HUD_BUTTON_FPS_UP,
     HUD_BUTTON_ORIGINAL, HUD_BUTTON_GRAYSCALE, HUD_BUTTON_NEGATIVE,
-    HUD_BUTTON_CONTRAST, HUD_BUTTON_STATS, HUD_BUTTON_COUNT
+    HUD_BUTTON_CONTRAST, HUD_BUTTON_STATS, HUD_BUTTON_SOURCE,
+    HUD_BUTTON_COUNT
 };
 
 typedef struct {
@@ -24,6 +25,7 @@ typedef struct {
     SDL_Rect buttons[HUD_BUTTON_COUNT];
     SDL_Rect progress;
     SDL_Rect progress_hit_area;
+    int button_count;
 } HudLayout;
 
 static const uint8_t HUD_FONT[36][5] = {
@@ -45,7 +47,7 @@ static const uint8_t HUD_MINUS[5] = {0U,0U,7U,0U,0U};
 static const uint8_t HUD_PLUS[5] = {0U,2U,7U,2U,0U};
 static const uint8_t HUD_SPACE[5] = {0U,0U,0U,0U,0U};
 static const char *HUD_BUTTON_HINTS[HUD_BUTTON_COUNT] = {
-    "LEFT", "SPACE", "RGHT", "R", "-", "+", "0", "1", "2", "3", "I"
+    "LEFT", "SPACE", "RGHT", "R", "-", "+", "0", "1", "2", "3", "I", "TAB"
 };
 
 static const uint8_t *hud_glyph(char character)
@@ -120,7 +122,8 @@ static int hud_draw_text(SDL_Renderer *renderer, const char *text,
     return 0;
 }
 
-static void hud_build_layout(int width, int height, HudLayout *layout)
+static void hud_build_layout(int width, int height, int source_available,
+                             HudLayout *layout)
 {
     int button_size;
     int gap = 5;
@@ -136,23 +139,24 @@ static void hud_build_layout(int width, int height, HudLayout *layout)
     if (layout->panel.h > 150) layout->panel.h = 150;
     if (layout->panel.h > height) layout->panel.h = height;
     layout->panel.y = height - layout->panel.h;
+    layout->button_count = source_available ? HUD_BUTTON_COUNT : HUD_BUTTON_COUNT - 1;
 
     button_size = width / 24;
     if (button_size > 38) button_size = 38;
     if (button_size < 20) button_size = 20;
     while (button_size > 18 &&
-           HUD_BUTTON_COUNT * button_size +
-               (HUD_BUTTON_COUNT - 1) * gap > width - 16)
+           layout->button_count * button_size +
+               (layout->button_count - 1) * gap > width - 16)
         --button_size;
 
-    total_width = HUD_BUTTON_COUNT * button_size +
-                  (HUD_BUTTON_COUNT - 1) * gap;
+    total_width = layout->button_count * button_size +
+                  (layout->button_count - 1) * gap;
     first_x = (width - total_width) / 2;
     if (first_x < 4) first_x = 4;
     button_y = layout->panel.y + 25 +
                (layout->panel.h - 42 - button_size) / 2;
 
-    for (index = 0; index < HUD_BUTTON_COUNT; ++index) {
+    for (index = 0; index < layout->button_count; ++index) {
         layout->buttons[index].x = first_x + index * (button_size + gap);
         layout->buttons[index].y = button_y;
         layout->buttons[index].w = button_size;
@@ -260,6 +264,15 @@ static int hud_draw_icon(SDL_Renderer *renderer, int button,
         shape.x+=6; shape.y-=radius/2; shape.h=radius*2;
         if (SDL_RenderFillRect(renderer,&shape) != 0) return -1;
         break;
+    case HUD_BUTTON_SOURCE:
+        if (hud_line(renderer, cx-radius, cy-radius/2, cx+radius, cy-radius/2) ||
+            hud_line(renderer, cx+radius, cy-radius/2, cx+radius-4, cy-radius/2-4) ||
+            hud_line(renderer, cx+radius, cy-radius/2, cx+radius-4, cy-radius/2+4) ||
+            hud_line(renderer, cx+radius, cy+radius/2, cx-radius, cy+radius/2) ||
+            hud_line(renderer, cx-radius, cy+radius/2, cx-radius+4, cy+radius/2-4) ||
+            hud_line(renderer, cx-radius, cy+radius/2, cx-radius+4, cy+radius/2+4))
+            return -1;
+        break;
     default:
         return -1;
     }
@@ -330,10 +343,11 @@ static int hud_draw_stats(SDL_Renderer *renderer, int width,
 
 int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
              int window_width, int window_height, int active_filter,
-             const CacheSourceStats *cache_stats, int diagnostics_visible)
+             const CacheSourceStats *cache_stats, int diagnostics_visible,
+             int source_available, int source_is_yuv)
 {
     HudLayout layout;
-    char status_text[96], frame_text[64], fps_text[32];
+    char status_text[96], frame_text[64], fps_text[64];
     const char *direction_text, *filter_text = "ORIGINAL";
     size_t frame_number;
     int scale, index;
@@ -344,7 +358,7 @@ int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
         active_filter < HUD_FILTER_NONE || active_filter > HUD_FILTER_CONTRAST)
         return -1;
 
-    hud_build_layout(window_width,window_height,&layout);
+    hud_build_layout(window_width,window_height,source_available,&layout);
     direction_text = playback->reverse ? "REVERSE" : "NORMAL";
     if (active_filter == HUD_FILTER_GRAYSCALE) filter_text = "GRAYSCALE";
     else if (active_filter == HUD_FILTER_NEGATIVE) filter_text = "NEGATIVE";
@@ -357,8 +371,8 @@ int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
     frame_number = playback->current_frame + 1U;
     if (snprintf(frame_text,sizeof(frame_text),"FRAME %zu OF %zu",
                  frame_number,playback->frame_count) < 0 ||
-        snprintf(fps_text,sizeof(fps_text),"FPS %u FILTER %s",
-                 playback->fps,filter_text) < 0) return -1;
+        snprintf(fps_text,sizeof(fps_text),"FPS %u SRC %s FILTER %s",
+                 playback->fps,source_is_yuv ? "YUV" : "B+",filter_text) < 0) return -1;
 
     scale = window_height >= 600 ? 2 : 1;
     if (hud_draw_text(renderer,status_text,12,layout.panel.y+5,scale,
@@ -370,7 +384,7 @@ int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
         hud_draw_text(renderer,fps_text,window_width/2,layout.panel.y+5,scale,
                       window_width-12,170U,195U,225U) != 0) return -1;
 
-    for (index=0; index<HUD_BUTTON_COUNT; ++index) {
+    for (index=0; index<layout.button_count; ++index) {
         int active = 0;
         if (index == HUD_BUTTON_PLAY) active = playback->playing ? 1 : 0;
         else if (index == HUD_BUTTON_REVERSE) active = playback->reverse ? 1 : 0;
@@ -379,6 +393,7 @@ int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
         else if (index == HUD_BUTTON_NEGATIVE) active = active_filter == HUD_FILTER_NEGATIVE;
         else if (index == HUD_BUTTON_CONTRAST) active = active_filter == HUD_FILTER_CONTRAST;
         else if (index == HUD_BUTTON_STATS) active = diagnostics_visible;
+        else if (index == HUD_BUTTON_SOURCE) active = source_is_yuv;
         int hint_width = (int)strlen(HUD_BUTTON_HINTS[index]) * 4;
         int hint_x = layout.buttons[index].x +
                      (layout.buttons[index].w - hint_width) / 2;
@@ -408,13 +423,15 @@ int hud_draw(SDL_Renderer *renderer, const PlaybackController *playback,
 /* 1 = clique tratado; 0 = nenhum controle; -1 = erro na acao. */
 int hud_handle_mouse_click(int mouse_x, int mouse_y, int window_width,
                            int window_height, PlaybackController *playback,
-                           int *active_filter, int *diagnostics_visible)
+                           int *active_filter, int *diagnostics_visible,
+                           int source_available, int *source_is_yuv)
 {
     HudLayout layout;
     int index;
     if (playback == NULL || active_filter == NULL || diagnostics_visible == NULL ||
+        source_is_yuv == NULL ||
         window_width <= 0 || window_height <= 0) return -1;
-    hud_build_layout(window_width,window_height,&layout);
+    hud_build_layout(window_width,window_height,source_available,&layout);
 
     for (index=0; index<HUD_BUTTON_COUNT; ++index) {
         if (!hud_point_in_rect(mouse_x,mouse_y,&layout.buttons[index]))
@@ -438,6 +455,10 @@ int hud_handle_mouse_click(int mouse_x, int mouse_y, int window_width,
         case HUD_BUTTON_NEGATIVE: *active_filter=HUD_FILTER_NEGATIVE; return 1;
         case HUD_BUTTON_CONTRAST: *active_filter=HUD_FILTER_CONTRAST; return 1;
         case HUD_BUTTON_STATS: *diagnostics_visible=!*diagnostics_visible; return 1;
+        case HUD_BUTTON_SOURCE:
+            if (!source_available) return 0;
+            *source_is_yuv = !*source_is_yuv;
+            return 1;
         default: return -1;
         }
     }
