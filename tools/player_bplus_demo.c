@@ -110,8 +110,8 @@ int main(int argc, char **argv)
         if (yuv_raw == NULL) {
             fprintf(stderr,
                     "Erro: nao foi possivel abrir o YUV. Confira se o arquivo "
-                    "tem exatamente %zu bytes e corresponde a %zu frames.\n",
-                    frame_size * frame_count, frame_count);
+                    "corresponde a resolucao %zux%zu e a %zu frames.\n",
+                    width, height, frame_count);
             goto cleanup;
         }
 
