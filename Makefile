@@ -10,6 +10,7 @@ HEIGHT ?= 48
 FRAMES ?= 3
 DATA ?= dados_reais/arquivo.dat
 ROOT ?= dados_reais/raizABM.dat
+OUTPUT ?= dados_reais/video_recuperado.yuv
 
 SRC_FILES = $(wildcard src/*.c)
 SRC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRC_FILES))
@@ -19,13 +20,14 @@ TEST_BINS = $(BUILD_DIR)/video-info \
             $(BUILD_DIR)/test-mock-source \
             $(BUILD_DIR)/test-cache-source \
             $(BUILD_DIR)/test-filters \
-            $(BUILD_DIR)/test-hud-controls
+            $(BUILD_DIR)/test-hud-controls \
+            $(BUILD_DIR)/test-yuv-source
 
 ifneq ($(wildcard tests/test_playback.c),)
 TEST_BINS += $(BUILD_DIR)/test-playback
 endif
 
-.PHONY: all test test-video video-info debug clean player-demo player-bplus-demo
+.PHONY: all test test-video video-info extract-real debug clean player-demo player-bplus-demo
 
 all: $(BUILD_DIR)/ed2-smoke $(SRC_OBJECTS) $(BUILD_DIR)/player-mock-demo \
 	$(BUILD_DIR)/player-bplus-demo $(BUILD_DIR)/video-info
@@ -41,6 +43,12 @@ $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 
 $(BUILD_DIR)/video-info: tools/video_info.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/video_info.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c
+
+$(BUILD_DIR)/extract: tools/extract.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/extract.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c
+
+$(BUILD_DIR)/test-yuv-source: tests/test_yuv_source.c src/yuv_source.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ src/yuv_source.c tests/test_yuv_source.c
 
 $(BUILD_DIR)/test-bplus-s02: docs/bplus_spike_teste.c $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $<
@@ -63,12 +71,15 @@ $(BUILD_DIR)/test-playback: tests/test_playback.c src/playback.c | $(BUILD_DIR)
 $(BUILD_DIR)/player-mock-demo: tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_mock_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/mock_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(shell pkg-config --libs sdl2) -lm
 
-$(BUILD_DIR)/player-bplus-demo: tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $(shell pkg-config --libs sdl2) -lm
+$(BUILD_DIR)/player-bplus-demo: tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/yuv_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tools/player_bplus_demo.c $(BUILD_DIR)/player_app.o $(BUILD_DIR)/playback.o $(BUILD_DIR)/bplus_source.o $(BUILD_DIR)/yuv_source.o $(BUILD_DIR)/frame_cache.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/filters.o $(BPLUS_DIR)/bmais.c $(BPLUS_DIR)/pilha.c $(shell pkg-config --libs sdl2) -lm
 
 player-demo: $(BUILD_DIR)/player-mock-demo
 
 player-bplus-demo: $(BUILD_DIR)/player-bplus-demo
+
+extract-real: $(BUILD_DIR)/extract
+	./$(BUILD_DIR)/extract "$(DATA)" "$(ROOT)" "$(WIDTH)" "$(HEIGHT)" "$(FRAMES)" "$(OUTPUT)"
 
 video-info: $(BUILD_DIR)/video-info
 	./$(BUILD_DIR)/video-info "$(DATA)" "$(ROOT)" "$(WIDTH)" "$(HEIGHT)"
@@ -81,6 +92,7 @@ test: $(TEST_BINS)
 	"$(BUILD_DIR)/test-cache-source"; \
 	"$(BUILD_DIR)/test-filters"; \
 	"$(BUILD_DIR)/test-hud-controls"; \
+	"$(BUILD_DIR)/test-yuv-source"; \
 	if [ -x "$(BUILD_DIR)/test-playback" ]; then "$(BUILD_DIR)/test-playback"; fi
 	CFLAGS="$(CFLAGS)" BPLUS_FLAGS="$(CFLAGS)" bash tests/run_data_pipeline.sh
 	@./$(BUILD_DIR)/video-info "$(BUILD_DIR)/sample_tree.dat" "$(BUILD_DIR)/sample_root.dat" 64 48 | \
